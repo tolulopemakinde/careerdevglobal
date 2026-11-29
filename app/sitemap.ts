@@ -14,8 +14,8 @@ const publicRoutes: Array<{ path: string; changeFrequency: "weekly" | "monthly";
   { path: "/blog", changeFrequency: "weekly", priority: 0.9 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
   { path: "/help-center", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.3 },
-  { path: "/conditions-of-use", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/privacy-policy", changeFrequency: "monthly", priority: 0.3 },
+  { path: "/conditions-of-use", changeFrequency: "monthly", priority: 0.3 },
   { path: "/book-service", changeFrequency: "monthly", priority: 0.7 },
 ];
 
