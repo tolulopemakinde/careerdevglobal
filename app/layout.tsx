@@ -16,7 +16,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "CareerDev Global | Unleashing Your Potential",
   description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
-  alternates: { canonical: "/" },
   icons: {
     icon: [{ url: "/S1.svg", type: "image/svg+xml" }],
     shortcut: [{ url: "/S1.svg", type: "image/svg+xml" }],
