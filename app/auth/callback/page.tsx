@@ -101,7 +101,7 @@ export default function AuthCallbackPage() {
     const account = (() => {
       try { return window.localStorage.getItem('careerdev_signup_account') || 'client'; } catch { return 'client'; }
     })();
-    const redirectUrl = `${window.location.origin}/auth/callback?account=${account}`;
+    const redirectUrl = `${window.location.origin}/confirm-signup?account=${account}`;
     const { error: resendError } = await supabase.auth.resend({
       type: 'signup',
       email,
