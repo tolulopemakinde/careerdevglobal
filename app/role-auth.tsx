@@ -41,7 +41,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (password.length < 8) { setError('Password must be at least 8 characters.'); setBusy(false); return; }
       if (password !== confirm) { setError('Passwords do not match.'); setBusy(false); return; }
 
-      const redirectUrl = window.location.origin + '/auth/callback?account=' + accountType;
+      const redirectUrl = window.location.origin + '/confirm-signup?account=' + accountType;
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
