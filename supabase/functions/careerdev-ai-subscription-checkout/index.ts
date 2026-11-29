@@ -10,7 +10,8 @@ const readJsonKey = (name: string, fallback: string | undefined) => {
 const anonKey = readJsonKey("SUPABASE_PUBLISHABLE_KEYS", Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY"));
 const serviceKey = readJsonKey("SUPABASE_SECRET_KEYS", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
 const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
-const appUrl = (Deno.env.get("CAREERDEV_APP_URL") ?? "https://careerdevglobal-nine.vercel.app").replace(/\/$/, "");
+const configuredAppUrl = (Deno.env.get("CAREERDEV_APP_URL") ?? "").replace(/\/$/, "");
+const appUrl = configuredAppUrl === "https://www.careerdevglobal.com" ? configuredAppUrl : "https://www.careerdevglobal.com";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
