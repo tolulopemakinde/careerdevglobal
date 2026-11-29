@@ -60,7 +60,7 @@ export default function ConfirmSignupPage() {
     }
 
     const tokenHash = params.get('token_hash');
-    const type = params.get('type') || 'email';
+    const type = params.get('type') || 'signup';
 
     if (!tokenHash) {
       setError('This confirmation link is missing the verification token. Please request a new verification email.');
@@ -68,10 +68,16 @@ export default function ConfirmSignupPage() {
       return;
     }
 
+    if (type !== 'signup' && type !== 'email') {
+      setError('This confirmation link has an unsupported verification type. Please request a new verification email.');
+      setBusy(false);
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     const { error: verifyError } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: type as 'email',
+      type: type as 'signup' | 'email',
     });
 
     if (verifyError) {
@@ -80,8 +86,40 @@ export default function ConfirmSignupPage() {
       return;
     }
 
-    const { data: userData } = await supabase.auth.getUser();
-    const account = userData.user?.user_metadata?.requested_account_type;
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    const user = userData.user;
+    if (userError || !user) {
+      setError('Your email was verified, but we could not load your account details. Please log in or contact support if the problem continues.');
+      setBusy(false);
+      return;
+    }
+
+    // Keep the profile synchronization performed by the legacy callback before
+    // routing users into their account area.
+    const metadata = user.user_metadata || {};
+    const profilePayload = {
+      id: user.id,
+      full_name: [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim() || metadata.full_name || user.email?.split('@')[0] || 'CareerDev Global User',
+      email: user.email || null,
+      phone: metadata.phone || metadata.whatsapp_phone || null,
+    };
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      await supabase.from('profiles').update({
+        full_name: profilePayload.full_name,
+        email: profilePayload.email,
+        phone: profilePayload.phone,
+      }).eq('id', user.id);
+    } else {
+      await supabase.from('profiles').insert(profilePayload);
+    }
+
+    const account = params.get('account') || metadata.requested_account_type;
     const destination = account === 'coach'
       ? '/coach-registration'
       : account === 'admin'
