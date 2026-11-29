@@ -6,7 +6,7 @@ const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABA
 const serviceRoleKey = Deno.env.get("CAREERDEV_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const distributedRateLimitEnabled = Deno.env.get("DISTRIBUTED_RATE_LIMIT_ENABLED") !== "false";
 const configuredOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((origin) => origin.trim()).filter(Boolean);
-const allowedOrigins = configuredOrigins.length > 0 ? configuredOrigins : ["https://careerdevglobal-nine.vercel.app"];
+const allowedOrigins = [...new Set([...configuredOrigins, "https://www.careerdevglobal.com", "https://careerdevglobal-nine.vercel.app"])];
 const model = new Supabase.ai.Session("gte-small");
 const publicCoach = (coach: any) => ({ coach_id: coach.coach_id, display_name: coach.display_name, headline: coach.headline, bio: coach.bio, specializations: coach.specializations, coaching_formats: coach.coaching_formats, languages: coach.languages, timezone: coach.timezone, country: coach.country, years_coaching: coach.years_coaching });
 Deno.serve(async (request) => {

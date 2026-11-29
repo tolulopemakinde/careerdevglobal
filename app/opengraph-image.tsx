@@ -19,7 +19,7 @@ export default function Image() {
         }}
       >
         <img
-          src="https://careerdevglobal-nine.vercel.app/S1.svg"
+          src="https://www.careerdevglobal.com/S1.svg"
           alt="CareerDev Global"
           width="430"
           height="418"

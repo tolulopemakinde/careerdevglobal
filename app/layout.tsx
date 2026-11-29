@@ -10,10 +10,13 @@ import SiteFooter from "./components/site-footer";
 import PwaInstallPrompt from "./pwa-install-prompt";
 import SiteMotion from "./components/site-motion";
 
+const SITE_URL = "https://www.careerdevglobal.com";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://careerdevglobal-nine.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: "CareerDev Global | Unleashing Your Potential",
   description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
+  alternates: { canonical: "/" },
   icons: {
     icon: [{ url: "/S1.svg", type: "image/svg+xml" }],
     shortcut: [{ url: "/S1.svg", type: "image/svg+xml" }],
@@ -21,7 +24,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: "https://careerdevglobal-nine.vercel.app",
+    url: SITE_URL,
     siteName: "CareerDev Global",
     title: "CareerDev Global | Unleashing Your Potential",
     description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
@@ -42,25 +45,20 @@ const organizationSchema = {
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://careerdevglobal-nine.vercel.app/#organization",
-      "name": "CareerDev Global",
-      "url": "https://careerdevglobal-nine.vercel.app",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://careerdevglobal-nine.vercel.app/S1.svg"
-      },
-      "slogan": "Unleashing Your Potential",
-      "description": "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence."
+      "@id": `${SITE_URL}/#organization`,
+      name: "CareerDev Global",
+      url: SITE_URL,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/S1.svg` },
+      slogan: "Unleashing Your Potential",
+      description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence."
     },
     {
       "@type": "WebSite",
-      "@id": "https://careerdevglobal-nine.vercel.app/#website",
-      "url": "https://careerdevglobal-nine.vercel.app",
-      "name": "CareerDev Global",
-      "description": "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
-      "publisher": {
-        "@id": "https://careerdevglobal-nine.vercel.app/#organization"
-      }
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "CareerDev Global",
+      description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
+      publisher: { "@id": `${SITE_URL}/#organization` }
     }
   ]
 };
@@ -69,10 +67,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       </head>
       <body>
         <a className="skip-link" href="#services">Skip to content</a>
