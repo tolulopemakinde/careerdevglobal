@@ -25,8 +25,8 @@ Deno.serve(async req=>{
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
  if(!service||(!secret&&!webhookSigningSecret&&!previousWebhookSigningSecret))return reply({error:'Webhook credentials are not configured'},503);
  try{
-  const raw=new Uint8Array(await req.arrayBuffer()); const sig=(req.headers.get('x-paystack-signature')??'').trim().toLowerCase(); if(!sig)return reply({error:'Missing Paystack signature'},401);
-  if(!eq(await hmac(secret,raw),sig))return reply({error:'Invalid Paystack signature'},401);
+  const raw=new Uint8Array(await req.arrayBuffer());
+  if(!await verifyPaystackSignature(req,raw))return reply({error:'Invalid or missing Paystack signature'},401);
   const event=JSON.parse(new TextDecoder().decode(raw)); const type=String(event?.event??'').toLowerCase(); const data=event?.data??{}; const reference=String(data?.reference??'').trim();
   if(!['transfer.success','transfer.failed','transfer.reversed'].includes(type)||!reference)return reply({received:true,ignored:true});
   const sb=createClient(url,service); const payout=await sb.from('marketplace_payouts').select('id,status,payout_amount,currency').eq('provider_payout_reference',reference).maybeSingle();
