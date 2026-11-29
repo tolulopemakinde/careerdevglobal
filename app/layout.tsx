@@ -23,7 +23,6 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: SITE_URL,
     siteName: "CareerDev Global",
     title: "CareerDev Global | Unleashing Your Potential",
     description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
