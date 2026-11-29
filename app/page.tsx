@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ProfessionalStandardsCarousel from "./professional-standards-carousel";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "https://www.careerdevglobal.com" } };
 
 const services = [
   ["Career Intelligence", "Discover your strengths, career direction, skills gaps and next opportunities.", "🧭"],
