@@ -103,22 +103,34 @@ export default function ConfirmSignupPage() {
       email: user.email || null,
       phone: metadata.phone || metadata.whatsapp_phone || null,
     };
-    const { data: existingProfile } = await supabase
+    const { data: existingProfile, error: profileLookupError } = await supabase
       .from('profiles')
       .select('id')
       .eq('id', user.id)
       .maybeSingle();
 
-    if (existingProfile) {
-      await supabase.from('profiles').update({
-        full_name: profilePayload.full_name,
-        email: profilePayload.email,
-        phone: profilePayload.phone,
-      }).eq('id', user.id);
-    } else {
-      await supabase.from('profiles').insert(profilePayload);
+    if (profileLookupError) {
+      setError('Your email was verified, but we could not check your CareerDev Global profile. Please sign in and contact support if the problem continues.');
+      setBusy(false);
+      return;
     }
 
+    const profileWrite = existingProfile
+      ? await supabase.from('profiles').update({
+          full_name: profilePayload.full_name,
+          email: profilePayload.email,
+          phone: profilePayload.phone,
+        }).eq('id', user.id)
+      : await supabase.from('profiles').insert(profilePayload);
+
+    if (profileWrite.error) {
+      setError('Your email was verified, but your account profile could not be synchronized. Please sign in and contact support if the problem continues.');
+      setBusy(false);
+      return;
+    }
+
+    // New coach accounts intentionally remain client-role until an administrator
+    // approves the coach application. The approval RPC performs the protected role change.
     const account = params.get('account') || metadata.requested_account_type;
     const destination = account === 'coach'
       ? '/coach-registration'
