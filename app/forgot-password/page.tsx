@@ -11,6 +11,12 @@ const loginPath: Record<AccountType, string> = {
   admin: '/admin/login',
 };
 
+// Password recovery always completes on the canonical production domain.
+// This also allows recovery requests initiated from Vercel previews to use
+// the already-allowlisted production redirect without adding preview URLs
+// to Supabase Auth configuration.
+const PASSWORD_RECOVERY_ORIGIN = 'https://www.careerdevglobal.com';
+
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [account, setAccount] = useState<AccountType>('client');
@@ -30,8 +36,10 @@ export default function ForgotPasswordPage() {
     setSent(false);
 
     const supabase = createSupabaseBrowserClient();
+    const redirectTo = new URL('/reset-password', PASSWORD_RECOVERY_ORIGIN);
+    redirectTo.searchParams.set('account', account);
     const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password?account=${account}`,
+      redirectTo: redirectTo.toString(),
     });
 
     if (requestError) {
