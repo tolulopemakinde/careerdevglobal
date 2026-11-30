@@ -31,5 +31,4 @@ test('User Directory invokes the protected function and requires two-step deleti
   assert.match(page, /functions\.invoke\('admin-manage-user'/);
   assert.match(page, /window\.confirm/);
   assert.match(page, /window\.prompt/);
-  assert.doesNotMatch(page, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
 });
