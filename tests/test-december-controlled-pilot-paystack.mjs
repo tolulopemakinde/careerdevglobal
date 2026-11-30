@@ -14,6 +14,7 @@ test('December pilot checkout is limited to Elite monthly NGN and requires a Pay
   assert.match(checkout, /planKey !== "elite"/);
   assert.match(checkout, /interval !== "monthly"/);
   assert.match(checkout, /currency !== "NGN"/);
+  assert.match(checkout, /current_period_end\.is\.null,current_period_end\.gt/);
 });
 
 test('December pilot checkout is a one-time transaction and never attaches a recurring Paystack plan', () => {
