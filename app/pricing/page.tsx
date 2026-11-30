@@ -18,11 +18,14 @@ export default function PricingPage(){
   const [busy,setBusy]=useState<string|null>(null);
   const [message,setMessage]=useState('');
   const [currentPlan,setCurrentPlan]=useState<string|null>(null);
-  const now = new Date();
-  const controlledPilot = now >= new Date('2026-12-01T00:00:00+01:00') && now < new Date('2027-01-01T00:00:00+01:00');
+  const [controlledPilot,setControlledPilot]=useState(false);
   const visiblePlans = controlledPilot ? plans.filter(p=>p.plan_key==='elite') : plans;
 
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{
+    const now = new Date();
+    setControlledPilot(now >= new Date('2026-12-01T00:00:00+01:00') && now < new Date('2027-01-01T00:00:00+01:00'));
+    void load();
+  },[]);
   async function load(){
     const params=new URLSearchParams(window.location.search);
     const reference=params.get('reference');
