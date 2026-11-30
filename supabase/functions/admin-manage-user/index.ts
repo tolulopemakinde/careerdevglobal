@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
     if (patch.linkedin_url) {
       try {
         const parsed = new URL(patch.linkedin_url);
-        if (parsed.protocol !== "https:" || !/(^|\\.)linkedin\\.com$/i.test(parsed.hostname)) {
+        if (parsed.protocol !== "https:" || !/(^|\.)linkedin\.com$/i.test(parsed.hostname)) {
           return json({ error: "Enter a valid HTTPS LinkedIn URL." }, 400);
         }
       } catch {

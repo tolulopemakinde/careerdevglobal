@@ -46,5 +46,7 @@ test('Profile editing is server-side allowlisted and cannot modify email, role, 
   assert.match(edge, /action === "update_profile"/);
   assert.match(edge, /const allowed = \["full_name", "phone", "country", "timezone", "bio", "linkedin_url"\]/);
   assert.match(edge, /Enter a valid HTTPS LinkedIn URL/);
+  assert.ok(edge.includes(String.raw`/(^|\\.)linkedin\\.com$/i`) === false);
+  assert.ok(edge.includes(String.raw`/(^|\.)linkedin\.com$/i`));
   assert.match(page, /body: \{ action: 'update_profile', user_id: editUser.id, profile \}/);
 });
