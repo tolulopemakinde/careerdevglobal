@@ -35,10 +35,10 @@ test('User Directory invokes the protected function and requires two-step deleti
 
 test('Admin User Directory presents one selectable actions dropdown with profile, edit, status, and delete actions', () => {
   assert.match(page, /<select aria-label=\{\`Actions for/);
-  assert.match(page, /<option value="view">View Profile<\\/option>/);
-  assert.match(page, /<option value="edit">Edit User<\\/option>/);
+  assert.ok(page.includes('<option value="view">View Profile</option>'));
+  assert.ok(page.includes('<option value="edit">Edit User</option>'));
   assert.match(page, /<option value="status">/);
-  assert.match(page, /<option value="delete">Delete User<\\/option>/);
+  assert.ok(page.includes('<option value="delete">Delete User</option>'));
   assert.match(page, /setEditUser\(u\)/);
 });
 
