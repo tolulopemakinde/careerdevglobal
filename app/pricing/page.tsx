@@ -18,8 +18,14 @@ export default function PricingPage(){
   const [busy,setBusy]=useState<string|null>(null);
   const [message,setMessage]=useState('');
   const [currentPlan,setCurrentPlan]=useState<string|null>(null);
+  const [controlledPilot,setControlledPilot]=useState(false);
+  const visiblePlans = controlledPilot ? plans.filter(p=>p.plan_key==='elite') : plans;
 
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{
+    const now = new Date();
+    setControlledPilot(now >= new Date('2026-12-01T00:00:00+01:00') && now < new Date('2027-01-01T00:00:00+01:00'));
+    void load();
+  },[]);
   async function load(){
     const params=new URLSearchParams(window.location.search);
     const reference=params.get('reference');
@@ -80,21 +86,25 @@ export default function PricingPage(){
         <div><a href="/" style={{color:'#176da9',fontWeight:800,textDecoration:'none'}}>← CareerDev Global</a><p style={{margin:'10px 0 0',color:'#527085',maxWidth:760}}>Flexible access to the CareerDev Global client and coach AI workspace.</p></div>
         <a href="/agents" style={{padding:'11px 15px',border:'1px solid #c8d9e8',borderRadius:10,background:'#fff',color:'#173b59',fontWeight:800,textDecoration:'none'}}>AI Agent Workspace →</a>
       </header>
+      {controlledPilot&&<div role="status" style={{margin:'0 auto 22px',maxWidth:900,padding:18,borderRadius:14,background:'#eaf4ff',border:'1px solid #b8d5ee',color:'#173b59',lineHeight:1.65}}>
+        <strong>December Controlled Pilot · 1–31 December 2026</strong>
+        <div>Choose the Elite plan to test all 16 Client & Coach AI agents. Checkout uses a one-time Paystack Test-mode transaction only; no real funds are collected and no recurring subscription is created. Pilot access ends at midnight on 31 December (Nigeria time).</div>
+      </div>}
       <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',marginBottom:12}}>
         <div style={{display:'inline-flex',padding:4,borderRadius:999,background:'#fff',border:'1px solid #c8d9e8'}}>
-          {usdSubscriptionsEnabled&&<button onClick={()=>setCurrency('USD')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:currency==='USD'?'#0b5d9b':'transparent',color:currency==='USD'?'#fff':'#173b59'}}>USD ($)</button>}
-          <button onClick={()=>setCurrency('NGN')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:currency==='NGN'?'#0b5d9b':'transparent',color:currency==='NGN'?'#fff':'#173b59'}}>NGN (₦)</button>
+          {!controlledPilot&&usdSubscriptionsEnabled&&<button onClick={()=>setCurrency('USD')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:currency==='USD'?'#0b5d9b':'transparent',color:currency==='USD'?'#fff':'#173b59'}}>USD ($)</button>}
+          <button onClick={()=>setCurrency('NGN')} disabled={controlledPilot} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:currency==='NGN'?'#0b5d9b':'transparent',color:currency==='NGN'?'#fff':'#173b59'}}>NGN (₦)</button>
         </div>
         <div style={{display:'inline-flex',padding:4,borderRadius:999,background:'#fff',border:'1px solid #c8d9e8'}}>
           <button onClick={()=>setInterval('monthly')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:interval==='monthly'?'#0b5d9b':'transparent',color:interval==='monthly'?'#fff':'#173b59'}}>Monthly</button>
-          <button onClick={()=>setInterval('annual')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:interval==='annual'?'#0b5d9b':'transparent',color:interval==='annual'?'#fff':'#173b59'}}>Annual</button>
+          {!controlledPilot&&<button onClick={()=>setInterval('annual')} style={{border:0,borderRadius:999,padding:'10px 18px',fontWeight:900,background:interval==='annual'?'#0b5d9b':'transparent',color:interval==='annual'?'#fff':'#173b59'}}>Annual</button>}
         </div>
       </div>
       {!usdSubscriptionsEnabled&&<p style={{textAlign:'center',fontSize:12,color:'#718394',margin:'0 0 20px'}}>USD checkout is temporarily unavailable while Paystack completes account currency enablement. NGN checkout remains available.</p>}
       {currency==='NGN'&&<p style={{textAlign:'center',fontSize:12,color:'#718394',margin:'0 0 20px'}}>NGN pricing is a rounded local-price schedule for Nigeria, not a live FX conversion.</p>}
       {message&&<div style={{marginBottom:18,padding:14,borderRadius:12,background:'#fff4e5',border:'1px solid #f0c36a',color:'#684b00'}}>{message}</div>}
       {loading?<p>Loading plans…</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16}}>
-        {plans.map((p)=>{const price=money(p);const popular=p.plan_key==='professional';const isCurrent=currentPlan===p.plan_key;return <article key={p.plan_key} style={{position:'relative',background:'#fff',border:popular?'2px solid #0b5d9b':'1px solid #d8e6f1',borderRadius:18,padding:22,boxShadow:'0 10px 30px rgba(0,60,100,.07)',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
+        {visiblePlans.map((p)=>{const price=money(p);const popular=p.plan_key==='professional';const isCurrent=currentPlan===p.plan_key;return <article key={p.plan_key} style={{position:'relative',background:'#fff',border:popular?'2px solid #0b5d9b':'1px solid #d8e6f1',borderRadius:18,padding:22,boxShadow:'0 10px 30px rgba(0,60,100,.07)',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
           {popular&&<span style={{position:'absolute',top:-12,left:18,padding:'5px 10px',borderRadius:999,background:'#0b5d9b',color:'#fff',fontSize:11,fontWeight:900}}>MOST POPULAR</span>}
           <h2 style={{margin:'4px 0 4px',fontSize:'clamp(1.15rem,1.7vw,1.35rem)',lineHeight:1.2,whiteSpace:'normal',overflowWrap:'anywhere'}}>{p.name}</h2>
           <p style={{minHeight:62,color:'#527085',fontSize:14,lineHeight:1.5}}>{p.description}</p>
