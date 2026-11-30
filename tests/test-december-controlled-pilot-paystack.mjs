@@ -6,6 +6,7 @@ const checkout = await readFile(new URL('../supabase/functions/careerdev-ai-subs
 const verify = await readFile(new URL('../supabase/functions/careerdev-ai-subscription-verify/index.ts', import.meta.url), 'utf8');
 const webhook = await readFile(new URL('../supabase/functions/careerdev-paystack-webhook/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261130120000_enforce_ai_subscription_period_expiry.sql', import.meta.url), 'utf8');
+const grants = await readFile(new URL('../supabase/migrations/20261130130000_restrict_ai_credit_rpc_grants.sql', import.meta.url), 'utf8');
 const pricing = await readFile(new URL('../app/pricing/page.tsx', import.meta.url), 'utf8');
 
 test('December pilot checkout is limited to Elite monthly NGN and requires a Paystack Test secret', () => {
@@ -44,6 +45,13 @@ test('AI pilot charge.success webhooks are validated and routed separately from 
 test('Credit status and reservations stop when a subscription period expires', () => {
   assert.match(migration, /current_period_end IS NULL OR current_period_end > now\(\)/i);
   assert.match(migration, /Check the active subscription before the idempotency shortcut/i);
+});
+
+test('AI credit SECURITY DEFINER RPCs are not executable by anon', () => {
+  assert.match(grants, /REVOKE ALL ON FUNCTION public\.get_my_ai_credit_status\(\) FROM PUBLIC, anon/i);
+  assert.match(grants, /REVOKE ALL ON FUNCTION public\.reserve_ai_credits\(text, uuid, uuid, text, jsonb\) FROM PUBLIC, anon/i);
+  assert.match(grants, /GRANT EXECUTE ON FUNCTION public\.get_my_ai_credit_status\(\) TO authenticated/i);
+  assert.match(grants, /GRANT EXECUTE ON FUNCTION public\.reserve_ai_credits\(text, uuid, uuid, text, jsonb\) TO authenticated/i);
 });
 
 test('Pricing shows only the Elite plan and one-time Test checkout during the controlled pilot', () => {
