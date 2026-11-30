@@ -12,6 +12,9 @@ const serviceKey = readJsonKey("SUPABASE_SECRET_KEYS", Deno.env.get("SUPABASE_SE
 const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
 const configuredAppUrl = (Deno.env.get("CAREERDEV_APP_URL") ?? "").replace(/\/$/, "");
 const appUrl = configuredAppUrl === "https://www.careerdevglobal.com" ? configuredAppUrl : "https://www.careerdevglobal.com";
+const PILOT_START = new Date("2026-12-01T00:00:00+01:00");
+const PILOT_END = new Date("2027-01-01T00:00:00+01:00");
+const PILOT_END_ISO = PILOT_END.toISOString();
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -52,6 +55,17 @@ Deno.serve(async (req) => {
       return reply({ error: "plan_key and a valid billing_interval are required" }, 400);
     }
     if (!["USD", "NGN"].includes(currency)) return reply({ error: "Unsupported checkout currency" }, 400);
+
+    const now = new Date();
+    const pilotMode = now >= PILOT_START && now < PILOT_END;
+    if (pilotMode) {
+      if (!paystackSecret.startsWith("sk_test_")) {
+        return reply({ error: "Controlled Pilot checkout is unavailable: the server is not configured with a Paystack Test-mode secret key." }, 503);
+      }
+      if (planKey !== "elite" || interval !== "monthly" || currency !== "NGN") {
+        return reply({ error: "The December Controlled Pilot uses the NGN monthly Elite plan to provide all 16 Client/Coach AI agents." }, 400);
+      }
+    }
 
     const admin = createClient(supabaseUrl, serviceKey);
     if (currency === "USD") {
@@ -97,11 +111,11 @@ Deno.serve(async (req) => {
       return reply({ error: `The selected ${currency} amount is below Paystack's minimum supported subscription amount.` }, 400);
     }
 
-    let planCode = currency === "NGN"
+    let planCode = pilotMode ? null : (currency === "NGN"
       ? (interval === "monthly" ? plan.paystack_monthly_plan_code_ngn : plan.paystack_annual_plan_code_ngn)
-      : (interval === "monthly" ? plan.paystack_monthly_plan_code : plan.paystack_annual_plan_code);
+      : (interval === "monthly" ? plan.paystack_monthly_plan_code : plan.paystack_annual_plan_code));
 
-    if (!planCode) {
+    if (!pilotMode && !planCode) {
       const response = await fetch("https://api.paystack.co/plan", {
         method: "POST",
         headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json" },
@@ -150,26 +164,36 @@ Deno.serve(async (req) => {
         currency,
         amount,
         paystack_plan_code: planCode,
-        metadata: { created_from: "pricing", plan_name: plan.name, currency },
+        metadata: pilotMode
+          ? { created_from: "pricing", plan_name: plan.name, currency, careerdev_ai_pilot: true, pilot_period_start: PILOT_START.toISOString(), pilot_period_end: PILOT_END_ISO, checkout_type: "one_time_test_payment" }
+          : { created_from: "pricing", plan_name: plan.name, currency },
       })
       .select("id")
       .single();
     if (subscriptionError || !subscription) return reply({ error: "Could not create subscription record" }, 500);
 
-    const reference = `CDG-AI-${subscription.id.replaceAll("-", "").slice(0, 24)}`;
+    const reference = `${pilotMode ? "CDG-AI-PILOT-" : "CDG-AI-"}${subscription.id.replaceAll("-", "").slice(0, 24)}`;
     const callbackUrl = `${appUrl}/pricing?payment=return&reference=${encodeURIComponent(reference)}`;
+    const initializePayload: Record<string, unknown> = {
+      email: user.email,
+      amount: String(minorUnits),
+      currency,
+      reference,
+      callback_url: callbackUrl,
+      metadata: {
+        careerdev_ai_subscription_id: subscription.id,
+        plan_key: planKey,
+        billing_interval: interval,
+        currency,
+        ...(pilotMode ? { careerdev_ai_pilot: true, pilot_period_end: PILOT_END_ISO } : {}),
+      },
+    };
+    // December pilot access is a one-time Test-mode payment: never attach a recurring Paystack plan.
+    if (!pilotMode && planCode) initializePayload.plan = planCode;
     const initialize = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: user.email,
-        amount: String(minorUnits),
-        currency,
-        reference,
-        plan: planCode,
-        callback_url: callbackUrl,
-        metadata: { careerdev_ai_subscription_id: subscription.id, plan_key: planKey, billing_interval: interval, currency },
-      }),
+      body: JSON.stringify(initializePayload),
       signal: AbortSignal.timeout(15000),
     });
     const checkout = await initialize.json().catch(() => ({}));
@@ -197,6 +221,8 @@ Deno.serve(async (req) => {
       currency,
       authorization_url: checkout.data.authorization_url,
       reference,
+      pilot_mode: pilotMode,
+      access_expires_at: pilotMode ? PILOT_END_ISO : null,
     });
   } catch {
     return reply({ error: "Subscription checkout failed. Please retry or contact support." }, 500);
