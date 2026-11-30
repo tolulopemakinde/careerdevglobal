@@ -19,6 +19,8 @@ test('December pilot checkout is limited to Elite monthly NGN and requires a Pay
 
 test('December pilot checkout is a one-time transaction and never attaches a recurring Paystack plan', () => {
   assert.match(checkout, /checkout_type: "one_time_test_payment"/);
+  assert.match(checkout, /\(pilotMode \? \{/);
+  assert.match(checkout, /careerdev_ai_pilot: true,[\s\S]*pilot_period_start: PILOT_START\.toISOString\(\),[\s\S]*pilot_period_end: PILOT_END_ISO,[\s\S]*checkout_type: "one_time_test_payment"/);
   assert.match(checkout, /if \(!pilotMode && planCode\) initializePayload\.plan = planCode/);
   assert.match(checkout, /CDG-AI-PILOT-/);
 });
