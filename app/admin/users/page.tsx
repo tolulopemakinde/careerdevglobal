@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { createSupabaseBrowserClient } from '../../../lib/supabase-browser';
 
 type Row = Record<string, any>;
@@ -18,6 +19,8 @@ export default function AdminUsersPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [editUser, setEditUser] = useState<Row | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -102,6 +105,40 @@ export default function AdminUsersPage() {
     }
   }
 
+  async function saveUserProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editUser || currentUserRole !== 'admin') return;
+    const form = new FormData(event.currentTarget);
+    const profile = {
+      full_name: String(form.get('full_name') || '').trim(),
+      phone: String(form.get('phone') || '').trim() || null,
+      country: String(form.get('country') || '').trim() || null,
+      timezone: String(form.get('timezone') || '').trim() || null,
+      bio: String(form.get('bio') || '').trim() || null,
+      linkedin_url: String(form.get('linkedin_url') || '').trim() || null,
+    };
+    if (!profile.full_name) {
+      setMessage('Full name is required.');
+      return;
+    }
+    setEditBusy(true);
+    setMessage('');
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+        body: { action: 'update_profile', user_id: editUser.id, profile },
+      });
+      if (error) throw new Error(data?.error || error.message || 'Could not update user profile.');
+      if (data?.error) throw new Error(data.error);
+      setEditUser(null);
+      await load();
+      setMessage(data?.message || 'User profile updated successfully.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not update user profile.');
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
   async function viewDetails(user: Row) {
     setSelected(user);
     setDetails(null);
@@ -136,8 +173,24 @@ export default function AdminUsersPage() {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email, country…" style={{ flex: '1 1 300px', padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} />
           <select value={role} onChange={e => setRole(e.target.value)} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }}><option value="all">All roles</option><option value="client">Clients</option><option value="coach">Coaches</option><option value="staff">Staff</option><option value="admin">Administrators</option></select>
         </div>
-        {loading ? <p>Loading users…</p> : <div style={{ overflowX: 'auto', marginTop: 16 }}><table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 850 }}><thead><tr>{['Name','Email','Role','Status','Country','Timezone','Created','Actions'].map(h => <th key={h} style={{ textAlign: 'left', padding: 10, borderBottom: '2px solid #dbe6ef', fontSize: 12, color: '#607487' }}>{h}</th>)}</tr></thead><tbody>{visible.map(u => <tr key={u.id}>{[u.full_name,u.email,u.role,u.status,u.country,u.timezone,u.created_at].map((v,i) => <td key={i} style={{ padding: 10, borderBottom: '1px solid #edf2f6', fontSize: 13 }}>{String(v ?? '—')}</td>)}<td style={{ padding: 10, borderBottom: '1px solid #edf2f6' }}><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button onClick={() => viewDetails(u)} style={button}>View details</button>{currentUserRole === 'admin' && u.id !== currentUserId && String(u.role).toLowerCase() !== 'admin' && <><button disabled={actionBusy === u.id} onClick={() => manageUser(u, u.status === 'active' ? 'deactivate' : 'activate')} style={{ ...button, opacity: actionBusy === u.id ? .6 : 1 }}>{actionBusy === u.id ? 'Working…' : u.status === 'active' ? 'Deactivate' : 'Reactivate'}</button><button disabled={actionBusy === u.id} onClick={() => manageUser(u, 'delete')} style={{ ...button, borderColor: '#e4b7b7', color: '#a32626', opacity: actionBusy === u.id ? .6 : 1 }}>Delete</button></>}</div></td></tr>)}</tbody></table>{visible.length === 0 && <p style={{ color: '#607487' }}>No users found.</p>}</div>}
+        {loading ? <p>Loading users…</p> : <div style={{ overflowX: 'auto', marginTop: 16 }}><table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 850 }}><thead><tr>{['Name','Email','Role','Status','Country','Timezone','Created','Actions'].map(h => <th key={h} style={{ textAlign: 'left', padding: 10, borderBottom: '2px solid #dbe6ef', fontSize: 12, color: '#607487' }}>{h}</th>)}</tr></thead><tbody>{visible.map(u => <tr key={u.id}>{[u.full_name,u.email,u.role,u.status,u.country,u.timezone,u.created_at].map((v,i) => <td key={i} style={{ padding: 10, borderBottom: '1px solid #edf2f6', fontSize: 13 }}>{String(v ?? '—')}</td>)}<td style={{ padding: 10, borderBottom: '1px solid #edf2f6' }}><div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><select aria-label={`Actions for ${u.full_name || u.email || 'user'}`} defaultValue="" disabled={actionBusy === u.id || editBusy} onChange={e => { const action = e.target.value; e.target.value = ''; if (action === 'view') viewDetails(u); else if (action === 'edit') setEditUser(u); else if (action === 'status') manageUser(u, u.status === 'active' ? 'deactivate' : 'activate'); else if (action === 'delete') manageUser(u, 'delete'); }} style={{ ...button, minWidth: 145, fontWeight: 700 }}><option value="" disabled>Actions ▾</option><option value="view">View Profile</option>{currentUserRole === 'admin' && u.id !== currentUserId && String(u.role).toLowerCase() !== 'admin' && <><option value="edit">Edit User</option><option value="status">{u.status === 'active' ? 'Deactivate User' : 'Reactivate User'}</option><option value="delete">Delete User</option></>}</select>{actionBusy === u.id && <span style={{ fontSize: 12, color: '#607487' }}>Working…</span>}</div></td></tr>)}</tbody></table>{visible.length === 0 && <p style={{ color: '#607487' }}>No users found.</p>}</div>}
       </section>
+
+      {editUser && <div role="dialog" aria-modal="true" aria-labelledby="edit-user-title" style={{ position: 'fixed', inset: 0, background: 'rgba(4,24,40,.48)', zIndex: 60, padding: 16, overflowY: 'auto' }} onClick={() => !editBusy && setEditUser(null)}>
+        <div style={{ ...card, maxWidth: 720, margin: '30px auto', boxShadow: '0 24px 70px rgba(0,30,60,.2)' }} onClick={e => e.stopPropagation()}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}><div><h2 id="edit-user-title" style={{ margin: 0 }}>Edit User</h2><p style={{ margin: '5px 0 0', color: '#607487' }}>{editUser.email} · {editUser.role}</p></div><button type="button" onClick={() => setEditUser(null)} disabled={editBusy} style={button}>Close</button></div>
+          <p style={{ color: '#607487', fontSize: 13 }}>Update basic profile information. Email, account role and account status are protected and cannot be changed here.</p>
+          <form onSubmit={saveUserProfile} style={{ display: 'grid', gap: 12, marginTop: 18 }}>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>Full name<input name="full_name" required defaultValue={editUser.full_name || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} /></label>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>Phone<input name="phone" defaultValue={editUser.phone || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} /></label>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>Country<input name="country" defaultValue={editUser.country || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} /></label>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>Timezone<input name="timezone" defaultValue={editUser.timezone || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} /></label>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>LinkedIn URL<input name="linkedin_url" type="url" defaultValue={editUser.linkedin_url || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} /></label>
+            <label style={{ display: 'grid', gap: 5, fontWeight: 700 }}>Bio<textarea name="bio" rows={4} defaultValue={editUser.bio || ''} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9, resize: 'vertical' }} /></label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button type="button" onClick={() => setEditUser(null)} disabled={editBusy} style={button}>Cancel</button><button type="submit" disabled={editBusy} style={{ ...button, background: '#022055', color: '#fff', opacity: editBusy ? .6 : 1 }}>{editBusy ? 'Saving…' : 'Save Changes'}</button></div>
+          </form>
+        </div>
+      </div>}
 
       {selected && <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(4,24,40,.48)', zIndex: 50, padding: 16, overflowY: 'auto' }} onClick={() => setSelected(null)}>
         <div style={{ ...card, maxWidth: 1050, margin: '30px auto', boxShadow: '0 24px 70px rgba(0,30,60,.2)' }} onClick={e => e.stopPropagation()}>
