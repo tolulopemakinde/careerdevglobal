@@ -5,12 +5,14 @@ export const alt = "CareerDev Global official logo — Unleashing Your Potential
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function OpenGraphImage(request: Request) {
-  // Load the exact user-supplied CareerDev Global logo from the static asset
-  // committed alongside this route. Preserve its proportions without cropping.
-  const logoResponse = await fetch(
-    new URL("/careerdev-global-official-logo.png", request.url),
-  );
+export default async function OpenGraphImage() {
+  // Load the exact user-supplied CareerDev Global logo from this deployment's
+  // public asset. Keep the image's original aspect ratio and show it uncropped.
+  const deploymentHost = process.env.VERCEL_URL;
+  const logoUrl = deploymentHost
+    ? `https://${deploymentHost}/careerdev-global-official-logo.png`
+    : "https://www.careerdevglobal.com/careerdev-global-official-logo.png";
+  const logoResponse = await fetch(logoUrl);
 
   if (!logoResponse.ok) {
     throw new Error(
