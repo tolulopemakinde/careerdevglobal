@@ -94,14 +94,14 @@ export default function RoleAuth({ mode, accountType }: Props) {
         } catch {}
 
         setMessage(accountType === 'admin'
-          ? 'Account created successfully. Please check your email and click the verification link. Staff/Admin permissions are granted separately by CareerDev Global administration.'
+          ? 'If this is a new email address, your account has been created. Please check your email for the verification link. If you already have an account, return to log in or use Forgot Password. Staff/Admin permissions are granted separately by CareerDev Global administration.'
           : accountType === 'coach'
             ? pilotOptIn
-              ? 'Account created successfully. You are also registered for the CareerDev Global Coach Pilot. Please check your email and click the verification link. After verification, complete the coach application and onboarding process.'
-              : 'Account created successfully. Please check your email and click the verification link. After verification, complete the coach application and onboarding process.'
+              ? 'If this is a new email address, your account has been created and you are registered for the CareerDev Global Coach Pilot. Check your email for the verification link. If you already have an account, log in or use Forgot Password. After verification, complete the coach application and onboarding process.'
+              : 'If this is a new email address, your account has been created. Check your email for the verification link. If you already have an account, log in or use Forgot Password. After verification, complete the coach application and onboarding process.'
             : pilotOptIn
-              ? 'Account created successfully. You are also registered for the CareerDev Global Client Pilot. Please check your email and click the verification link to activate your account.'
-              : 'Account created successfully. Please check your email and click the verification link to activate your CareerDev Global account.');
+              ? 'If this is a new email address, your account has been created and you are registered for the CareerDev Global Client Pilot. Check your email for the verification link. If you already have an account, log in or use Forgot Password.'
+              : 'If this is a new email address, your account has been created. Check your email for the verification link. If you already have an account, log in or use Forgot Password.');
         setPassword('');
         setConfirm('');
       }
