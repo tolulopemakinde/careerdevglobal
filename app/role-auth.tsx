@@ -94,14 +94,14 @@ export default function RoleAuth({ mode, accountType }: Props) {
         } catch {}
 
         setMessage(accountType === 'admin'
-          ? 'Account created successfully. Please check your email and click the verification link. Staff/Admin permissions are granted separately by CareerDev Global administration.'
+          ? 'If this is a new email address, your account has been created. Please check your email for the verification link. If you already have an account, return to log in or use Forgot Password. Staff/Admin permissions are granted separately by CareerDev Global administration.'
           : accountType === 'coach'
             ? pilotOptIn
-              ? 'Account created successfully. You are also registered for the CareerDev Global Coach Pilot. Please check your email and click the verification link. After verification, complete the coach application and onboarding process.'
-              : 'Account created successfully. Please check your email and click the verification link. After verification, complete the coach application and onboarding process.'
+              ? 'If this is a new email address, your account has been created and you are registered for the CareerDev Global Coach Pilot. Check your email for the verification link. If you already have an account, log in or use Forgot Password. After verification, complete the coach application and onboarding process.'
+              : 'If this is a new email address, your account has been created. Check your email for the verification link. If you already have an account, log in or use Forgot Password. After verification, complete the coach application and onboarding process.'
             : pilotOptIn
-              ? 'Account created successfully. You are also registered for the CareerDev Global Client Pilot. Please check your email and click the verification link to activate your account.'
-              : 'Account created successfully. Please check your email and click the verification link to activate your CareerDev Global account.');
+              ? 'If this is a new email address, your account has been created and you are registered for the CareerDev Global Client Pilot. Check your email for the verification link. If you already have an account, log in or use Forgot Password.'
+              : 'If this is a new email address, your account has been created. Check your email for the verification link. If you already have an account, log in or use Forgot Password.');
         setPassword('');
         setConfirm('');
       }
@@ -179,6 +179,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
           <small id="role-phone-help" className="cdg-auth-field-help">Use the number you want CareerDev Global to use for WhatsApp communication.</small>
         </>}
         <label htmlFor="role-password">Password</label><input id="role-password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} />
+        {mode === 'login' && <div style={{display:'flex',justifyContent:'flex-end',marginTop:-6,marginBottom:12}}><Link href={`/forgot-password?account=${accountType}`} style={{color:'#0879ad',fontWeight:700,fontSize:14}}>Forgot password?</Link></div>}
         {mode === 'signup' && <><label htmlFor="role-confirm">Confirm password</label><input id="role-confirm" type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={e=>setConfirm(e.target.value)} /></>}
 
         {mode === 'signup' && (accountType === 'client' || accountType === 'coach') && (
