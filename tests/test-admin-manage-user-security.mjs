@@ -32,3 +32,19 @@ test('User Directory invokes the protected function and requires two-step deleti
   assert.match(page, /window\.confirm/);
   assert.match(page, /window\.prompt/);
 });
+
+test('Admin User Directory presents one selectable actions dropdown with profile, edit, status, and delete actions', () => {
+  assert.match(page, /<select aria-label=\{\`Actions for/);
+  assert.match(page, /<option value="view">View Profile<\\/option>/);
+  assert.match(page, /<option value="edit">Edit User<\\/option>/);
+  assert.match(page, /<option value="status">/);
+  assert.match(page, /<option value="delete">Delete User<\\/option>/);
+  assert.match(page, /setEditUser\(u\)/);
+});
+
+test('Profile editing is server-side allowlisted and cannot modify email, role, or account status', () => {
+  assert.match(edge, /action === "update_profile"/);
+  assert.match(edge, /const allowed = \["full_name", "phone", "country", "timezone", "bio", "linkedin_url"\]/);
+  assert.match(edge, /Enter a valid HTTPS LinkedIn URL/);
+  assert.match(page, /body: \{ action: 'update_profile', user_id: editUser.id, profile \}/);
+});
