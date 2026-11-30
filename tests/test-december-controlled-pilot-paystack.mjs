@@ -38,6 +38,8 @@ test('Pilot access has the fixed Nigeria-time December 31 expiry', () => {
 
 test('AI pilot charge.success webhooks are validated and routed separately from marketplace payments', () => {
   assert.match(webhook, /type==="charge\.success"&&ref\.startsWith\("CDG-AI-PILOT-"\)/);
+  assert.match(webhook, /Fall through to the legacy signature only/);
+  assert.match(webhook, /eq\(await hmac\(secret,raw\),legacy\)/);
   assert.match(webhook, /d\?\.domain!=="test"/);
   assert.match(webhook, /Number\(d\?\.amount\)!==expectedMinorUnits/);
 });
