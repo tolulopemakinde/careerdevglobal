@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { createSupabaseBrowserClient } from '../../../lib/supabase-browser';
 
 type Row = Record<string, any>;
@@ -104,7 +105,7 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function saveUserProfile(event: React.FormEvent<HTMLFormElement>) {
+  async function saveUserProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editUser || currentUserRole !== 'admin') return;
     const form = new FormData(event.currentTarget);
