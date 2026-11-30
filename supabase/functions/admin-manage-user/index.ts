@@ -32,11 +32,11 @@ Deno.serve(async (req) => {
     return json({ error: "Active Administrator access is required." }, 403);
   }
 
-  let body: { action?: string; user_id?: string; confirmation?: string };
+  let body: { action?: string; user_id?: string; confirmation?: string; profile?: Record<string, unknown> };
   try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const action = body.action;
   const targetId = body.user_id;
-  if (!["deactivate", "activate", "delete"].includes(String(action))) {
+  if (!["deactivate", "activate", "delete", "update_profile"].includes(String(action))) {
     return json({ error: "Unsupported user action." }, 400);
   }
   if (typeof targetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
@@ -49,6 +49,43 @@ Deno.serve(async (req) => {
   if (targetError || !target) return json({ error: "User not found." }, 404);
   if (target.role === "admin") {
     return json({ error: "Administrator accounts are protected from deactivation and deletion in the User Directory." }, 403);
+  }
+
+  if (action === "update_profile") {
+    const input = body.profile;
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return json({ error: "Profile details are required." }, 400);
+    }
+    const allowed = ["full_name", "phone", "country", "timezone", "bio", "linkedin_url"] as const;
+    const patch: Record<string, string | null> = {};
+    for (const key of allowed) {
+      if (!(key in input)) continue;
+      const value = input[key];
+      if (value !== null && typeof value !== "string") {
+        return json({ error: `Invalid value for ${key}.` }, 400);
+      }
+      const normalized = typeof value === "string" ? value.trim() : "";
+      const limits: Record<(typeof allowed)[number], number> = {
+        full_name: 160, phone: 40, country: 100, timezone: 100, bio: 3000, linkedin_url: 500,
+      };
+      if (normalized.length > limits[key]) return json({ error: `${key} is too long.` }, 400);
+      patch[key] = normalized || null;
+    }
+    if (!patch.full_name) return json({ error: "Full name is required." }, 400);
+    if (patch.linkedin_url) {
+      try {
+        const parsed = new URL(patch.linkedin_url);
+        if (parsed.protocol !== "https:" || !/(^|\\.)linkedin\\.com$/i.test(parsed.hostname)) {
+          return json({ error: "Enter a valid HTTPS LinkedIn URL." }, 400);
+        }
+      } catch {
+        return json({ error: "Enter a valid HTTPS LinkedIn URL." }, 400);
+      }
+    }
+    const { error: updateError } = await admin.from("profiles")
+      .update({ ...patch, updated_at: new Date().toISOString() }).eq("id", targetId);
+    if (updateError) return json({ error: "Could not update this user profile." }, 500);
+    return json({ success: true, message: "User profile updated successfully." });
   }
 
   if (action === "delete") {
