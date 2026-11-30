@@ -75,7 +75,7 @@ export default function CoachRegistration() {
         coaching_formats: form.coaching_formats, target_client_groups: form.target_client_groups, career_stages: form.career_stages, industries: form.industries, coaching_approaches: form.coaching_approaches,
         languages: form.languages.split(",").map(x => x.trim()).filter(Boolean), methodology: form.methodology.trim() || null, credentials: form.credentials.split(",").map(x => x.trim()).filter(Boolean), years_experience: form.years_experience ? Number(form.years_experience) : null, coaching_experience_years: form.coaching_experience_years ? Number(form.coaching_experience_years) : null,
         country: form.country.trim() || null, timezone: form.timezone.trim() || null, linkedin_url: form.linkedin_url.trim() || null, website_url: form.website_url.trim() || null, availability_summary: form.availability_summary.trim() || null,
-        required_agreements_accepted: true, agreements_accepted_at: new Date().toISOString(), application_status: "submitted"
+        required_agreements_accepted: true, agreements_accepted_at: new Date().toISOString()
       });
       if (insertError) throw insertError;
       setSubmitted(true);
