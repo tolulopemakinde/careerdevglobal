@@ -18,7 +18,6 @@ export default function AuthCallbackPage() {
     async function completeVerification() {
       const params = new URLSearchParams(window.location.search);
       const tokenHash = params.get('token_hash');
-      const type = params.get('type') || 'email';
       const code = params.get('code');
       const accountParam = params.get('account');
 
@@ -28,12 +27,11 @@ export default function AuthCallbackPage() {
 
       let verificationError: string | null = null;
 
+      // A token_hash on this callback usually means an older email template linked
+      // directly here. Do not consume it on page load: email security scanners may
+      // visit links automatically. New templates route through /confirm-signup.
       if (tokenHash) {
-        const { error: verifyError } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: type as 'email',
-        });
-        if (verifyError) verificationError = verifyError.message;
+        verificationError = 'This is an older verification link that cannot be completed safely from this page. Please request a fresh verification email and use its confirmation button.';
       } else if (code) {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
         if (exchangeError) verificationError = exchangeError.message;
@@ -46,30 +44,52 @@ export default function AuthCallbackPage() {
 
       if (verificationError) {
         if (mounted) {
-          setError('We could not complete the verification automatically. If you just clicked the CareerDev Global email, the link may already have been used or may have been opened by an email security scanner. You can request a fresh verification email below.');
+          setError('We could not complete email verification. The link may already have been used, may have expired, or may be from the older direct-link format. You can request a fresh verification email below.');
         }
         return;
       }
 
-      const { data: userData } = await supabase.auth.getUser();
-      const metadata = userData.user?.user_metadata || {};
-      const profileId = userData.user?.id;
-      if (profileId) {
-        const profilePayload = {
-          id: profileId,
-          full_name: [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim() || metadata.full_name || userData.user?.email?.split('@')[0] || 'CareerDev Global User',
-          email: userData.user?.email || null,
-          phone: metadata.phone || metadata.whatsapp_phone || null,
-        };
-        const { data: existingProfile } = await supabase.from('profiles').select('id').eq('id', profileId).maybeSingle();
-        if (existingProfile) {
-          await supabase.from('profiles').update({ full_name: profilePayload.full_name, email: profilePayload.email, phone: profilePayload.phone }).eq('id', profileId);
-        } else {
-          await supabase.from('profiles').insert(profilePayload);
-        }
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        if (mounted) setError('Your email was verified, but we could not load your account details. Please sign in and contact support if the problem continues.');
+        return;
       }
 
-      const account = accountParam || userData.user?.user_metadata?.requested_account_type;
+      const user = userData.user;
+      const metadata = user.user_metadata || {};
+      const profilePayload = {
+        id: user.id,
+        full_name: [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim() || metadata.full_name || user.email?.split('@')[0] || 'CareerDev Global User',
+        email: user.email || null,
+        phone: metadata.phone || metadata.whatsapp_phone || null,
+      };
+      const { data: existingProfile, error: profileLookupError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileLookupError) {
+        if (mounted) setError('Your email was verified, but we could not check your CareerDev Global profile. Please sign in and contact support if the problem continues.');
+        return;
+      }
+
+      const profileWrite = existingProfile
+        ? await supabase.from('profiles').update({
+            full_name: profilePayload.full_name,
+            email: profilePayload.email,
+            phone: profilePayload.phone,
+          }).eq('id', user.id)
+        : await supabase.from('profiles').insert(profilePayload);
+
+      if (profileWrite.error) {
+        if (mounted) setError('Your email was verified, but your account profile could not be synchronized. Please sign in and contact support if the problem continues.');
+        return;
+      }
+
+      // Coach applications remain client-role until administrator approval.
+      // admin_review_coach_application performs the protected role promotion.
+      const account = accountParam || metadata.requested_account_type;
       const destination = account === 'coach'
         ? '/coach-registration'
         : account === 'admin'
@@ -103,7 +123,7 @@ export default function AuthCallbackPage() {
     const account = (() => {
       try { return window.localStorage.getItem('careerdev_signup_account') || 'client'; } catch { return 'client'; }
     })();
-    const redirectUrl = `${window.location.origin}/auth/callback?account=${account}`;
+    const redirectUrl = `${window.location.origin}/confirm-signup?account=${account}`;
     const { error: resendError } = await supabase.auth.resend({
       type: 'signup',
       email,
@@ -129,7 +149,7 @@ export default function AuthCallbackPage() {
             <h1 style={{color:'#063b5c'}}>Email verification</h1>
             <p style={{color:'#527085',lineHeight:1.6}}>{error}</p>
             {email && <button type="button" onClick={resendVerification} disabled={resending} style={{marginTop:12,padding:'12px 18px',border:0,borderRadius:10,background:'#0879ad',color:'#fff',fontWeight:800,cursor:resending?'wait':'pointer'}}>{resending ? 'Sending…' : 'Send New Verification Email'}</button>}
-            {resent && <p role="status" style={{marginTop:14,color:'#237a4b',fontWeight:700}}>A new verification email has been sent. Please use the newest email and click its link once.</p>}
+            {resent && <p role="status" style={{marginTop:14,color:'#237a4b',fontWeight:700}}>A new verification email has been sent. Please open the email, then click its confirmation button to continue.</p>}
             <div style={{marginTop:16}}><a href="/client/login" style={{color:'#0879ad',fontWeight:800}}>Go to Login</a></div>
           </>
         )}
