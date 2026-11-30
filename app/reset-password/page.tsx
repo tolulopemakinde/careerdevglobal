@@ -4,10 +4,18 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import { createSupabaseBrowserClient } from '../../lib/supabase-browser';
 
+type AccountType = 'client' | 'coach' | 'admin';
+
+function getLoginPath(account: AccountType) {
+  return account === 'coach' ? '/coach/login' : account === 'admin' ? '/admin/login' : '/client/login';
+}
+
 export default function ResetPasswordPage() {
   const [ready, setReady] = useState(false);
-  const [account, setAccount] = useState<'client' | 'coach' | 'admin'>('client');
+  const [account, setAccount] = useState<AccountType>('client');
   const [checking, setChecking] = useState(true);
+  const [pendingTokenHash, setPendingTokenHash] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -15,8 +23,14 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const requestedAccount = new URLSearchParams(window.location.search).get('account');
-    if (requestedAccount === 'coach' || requestedAccount === 'admin' || requestedAccount === 'client') setAccount(requestedAccount);
+    const url = new URL(window.location.href);
+    const requestedAccount = url.searchParams.get('account');
+    const resolvedAccount: AccountType =
+      requestedAccount === 'coach' || requestedAccount === 'admin' || requestedAccount === 'client'
+        ? requestedAccount
+        : 'client';
+    setAccount(resolvedAccount);
+
     const supabase = createSupabaseBrowserClient();
     let active = true;
     let recoveryEventSeen = false;
@@ -26,6 +40,7 @@ export default function ResetPasswordPage() {
         recoveryEventSeen = true;
         if (active) {
           setReady(true);
+          setPendingTokenHash('');
           setChecking(false);
           setError('');
         }
@@ -33,7 +48,6 @@ export default function ResetPasswordPage() {
     });
 
     async function initialise() {
-      const url = new URL(window.location.href);
       const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
       const queryError = url.searchParams.get('error_description');
       const hashError = hashParams.get('error_description');
@@ -45,22 +59,39 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      // Do not consume the one-time token during page load. Email security scanners
+      // may prefetch this page; verification happens only after the user clicks.
+      const tokenHash = url.searchParams.get('token_hash');
+      if (tokenHash) {
+        if (active) {
+          setPendingTokenHash(tokenHash);
+          setChecking(false);
+        }
+        return;
+      }
+
+      // Retain compatibility with previously issued PKCE recovery links.
       const code = url.searchParams.get('code');
       if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-        if (exchangeError && active) {
+        const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (!active) return;
+        if (exchangeError || !data.session) {
           setError('This password-reset link is invalid, expired, or has already been used. Request a new link and try again.');
           setChecking(false);
           return;
         }
+        setReady(true);
+        setChecking(false);
+        return;
       }
 
+      // Retain compatibility with existing implicit-flow recovery links.
       const { data } = await supabase.auth.getSession();
       const recoveryHash = hashParams.get('type') === 'recovery';
       if (active && (recoveryEventSeen || recoveryHash) && data.session) {
         setReady(true);
         setChecking(false);
-      } else if (active && !recoveryEventSeen) {
+      } else if (active) {
         setError('Open the password-reset link from your email on this device. If the link has expired, request a new one.');
         setChecking(false);
       }
@@ -72,6 +103,34 @@ export default function ResetPasswordPage() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  async function confirmRecoveryLink() {
+    if (!pendingTokenHash || confirming) return;
+    setConfirming(true);
+    setError('');
+
+    const supabase = createSupabaseBrowserClient();
+    const { data, error: verifyError } = await supabase.auth.verifyOtp({
+      token_hash: pendingTokenHash,
+      type: 'recovery',
+    });
+
+    if (verifyError || !data.session) {
+      setError('This password-reset link is invalid, expired, or has already been used. Request a new link and try again.');
+      setPendingTokenHash('');
+      setConfirming(false);
+      return;
+    }
+
+    // Remove the one-time token from the address bar after successful verification.
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('token_hash');
+    cleanUrl.searchParams.delete('type');
+    window.history.replaceState({}, document.title, cleanUrl.toString());
+    setPendingTokenHash('');
+    setReady(true);
+    setConfirming(false);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,7 +162,15 @@ export default function ResetPasswordPage() {
           <div className="cdg-auth-success" role="status" aria-live="polite">
             <h2>Password updated</h2>
             <p>Your password has been changed successfully. Please sign in again using your new password.</p>
-            <Link className="cdg-auth-success-button" href={account === 'coach' ? '/coach/login' : account === 'admin' ? '/admin/login' : '/client/login'}>Go to Log In</Link>
+            <Link className="cdg-auth-success-button" href={getLoginPath(account)}>Go to Log In</Link>
+          </div>
+        ) : pendingTokenHash ? (
+          <div className="cdg-auth-success" role="status" aria-live="polite">
+            <h2>Confirm your password-reset request</h2>
+            <p>When you are ready, continue to verify this one-time link and choose a new password.</p>
+            <button type="button" onClick={confirmRecoveryLink} disabled={confirming}>
+              {confirming ? 'Verifying link…' : 'Continue to Reset Password'}
+            </button>
           </div>
         ) : ready ? (
           <form onSubmit={submit}>
@@ -116,11 +183,11 @@ export default function ResetPasswordPage() {
         ) : (
           <div className="cdg-auth-message cdg-auth-error" role="alert">
             {error || 'This password-reset link could not be verified.'}
-            <p><Link href="/forgot-password">Request another password-reset link</Link></p>
+            <p><Link href={`/forgot-password?account=${account}`}>Request another password-reset link</Link></p>
           </div>
         )}
-        {error && ready && <div className="cdg-auth-message cdg-auth-error" role="alert">{error}</div>}
-        {!complete && <div className="cdg-auth-footer"><Link href={account === 'coach' ? '/coach/login' : account === 'admin' ? '/admin/login' : '/client/login'}>Back to Log In</Link></div>}
+        {error && (ready || pendingTokenHash) && <div className="cdg-auth-message cdg-auth-error" role="alert">{error}</div>}
+        {!complete && <div className="cdg-auth-footer"><Link href={getLoginPath(account)}>Back to Log In</Link></div>}
       </section>
     </main>
   );
