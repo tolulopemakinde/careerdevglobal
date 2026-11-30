@@ -132,6 +132,33 @@ export default function ResetPasswordPage() {
     setConfirming(false);
   }
 
+  function getPasswordUpdateMessage(code?: string, status?: number, message?: string) {
+    const normalizedCode = (code || '').toLowerCase();
+    const normalizedMessage = (message || '').toLowerCase();
+
+    if (
+      normalizedCode === 'weak_password' ||
+      normalizedCode === 'same_password' ||
+      normalizedMessage.includes('password should be') ||
+      normalizedMessage.includes('password is too weak') ||
+      normalizedMessage.includes('password has been found')
+    ) {
+      return 'Choose a stronger password that meets the password requirements, then try again.';
+    }
+
+    if (
+      status === 401 ||
+      normalizedCode.includes('session') ||
+      normalizedCode.includes('token_not_found') ||
+      normalizedMessage.includes('session') ||
+      normalizedMessage.includes('jwt')
+    ) {
+      return 'Your password-reset session is no longer valid. Request a new password-reset link and open the newest email.';
+    }
+
+    return 'Supabase could not save your new password. Please try again. If the problem continues, request a new password-reset link.';
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -140,16 +167,47 @@ export default function ResetPasswordPage() {
 
     setBusy(true);
     const supabase = createSupabaseBrowserClient();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    if (updateError) {
-      setError('We could not update your password. The reset link may have expired; request a new one and try again.');
-      setBusy(false);
-      return;
-    }
 
-    setComplete(true);
-    await supabase.auth.signOut();
-    setBusy(false);
+    try {
+      // Confirm that the recovery session still exists before attempting the update.
+      // Never log or expose the session, access token, refresh token, or password.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) {
+        console.warn('[password-reset] Recovery session unavailable', {
+          code: sessionError && 'code' in sessionError ? sessionError.code : undefined,
+          status: sessionError?.status,
+        });
+        setError('Your password-reset session is no longer valid. Request a new password-reset link and open the newest email.');
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) {
+        // Record only non-secret diagnostic metadata; do not log raw messages or credentials.
+        console.error('[password-reset] Password update rejected', {
+          code: updateError.code,
+          status: updateError.status,
+        });
+        setError(getPasswordUpdateMessage(updateError.code, updateError.status, updateError.message));
+        return;
+      }
+
+      setComplete(true);
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) {
+        console.warn('[password-reset] Password changed, but sign-out did not complete', {
+          code: signOutError.code,
+          status: signOutError.status,
+        });
+      }
+    } catch (unexpectedError) {
+      console.error('[password-reset] Unexpected password update failure', {
+        name: unexpectedError instanceof Error ? unexpectedError.name : 'UnknownError',
+      });
+      setError('We could not complete the password update. Please try again. If the problem continues, request a new password-reset link.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
