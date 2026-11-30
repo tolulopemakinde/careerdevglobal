@@ -88,12 +88,13 @@ export default function AdminUsersPage() {
       });
       if (error) throw new Error(data?.error || error.message || 'User action failed.');
       if (data?.error) throw new Error(data.error);
-      setMessage(data?.message || (action === 'delete' ? 'User deleted.' : action === 'deactivate' ? 'User deactivated.' : 'User reactivated.'));
+      const successMessage = data?.message || (action === 'delete' ? 'User deleted.' : action === 'deactivate' ? 'User deactivated.' : 'User reactivated.');
       if (selected?.id === user.id) {
         setSelected(null);
         setDetails(null);
       }
       await load();
+      setMessage(successMessage);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'User action failed. Please try again.');
     } finally {
