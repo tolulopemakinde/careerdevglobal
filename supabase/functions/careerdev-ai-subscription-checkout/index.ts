@@ -206,7 +206,18 @@ Deno.serve(async (req) => {
 
     const { error: referenceError } = await admin.from("ai_agent_subscriptions").update({
       paystack_transaction_reference: reference,
-      metadata: { careerdev_ai_subscription_id: subscription.id, plan_key: planKey, billing_interval: interval, currency },
+      metadata: {
+        careerdev_ai_subscription_id: subscription.id,
+        plan_key: planKey,
+        billing_interval: interval,
+        currency,
+        ...(pilotMode ? {
+          careerdev_ai_pilot: true,
+          pilot_period_start: PILOT_START.toISOString(),
+          pilot_period_end: PILOT_END_ISO,
+          checkout_type: "one_time_test_payment",
+        } : {}),
+      },
     }).eq("id", subscription.id);
     if (referenceError) {
       await admin.from("ai_agent_subscriptions").update({ status: "cancelled" }).eq("id", subscription.id);
