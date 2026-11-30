@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
       .select("id")
       .eq("user_id", user.id)
       .in("status", ["active", "non_renewing", "attention"])
+      .or(`current_period_end.is.null,current_period_end.gt.${now.toISOString()}`)
       .order("created_at", { ascending: false })
       .limit(1);
     if (active?.length) {
