@@ -16,11 +16,13 @@ async function verifyPaystackSignature(req:Request,raw:Uint8Array):Promise<boole
   const fields=modern.split(",").map(x=>x.trim());
   const timestamp=Number(fields.find(x=>x.startsWith("t="))?.slice(2));
   const signatures=fields.filter(x=>x.startsWith("v1=")).map(x=>{const v=x.slice(3);const i=v.indexOf(":");return i>=0?v.slice(i+1).toLowerCase():"";}).filter(x=>/^[0-9a-f]{128}$/.test(x));
-  if(!Number.isFinite(timestamp)||Math.abs(Date.now()/1000-timestamp)>300||!signatures.length)return false;
-  const prefix=new TextEncoder().encode(`${timestamp}.`);
-  const signed=new Uint8Array(prefix.length+raw.length);signed.set(prefix);signed.set(raw,prefix.length);
-  for(const key of signingSecrets){const expected=await hmac(key,signed);if(signatures.some(sig=>eq(expected,sig)))return true;}
-  return false;
+  if(Number.isFinite(timestamp)&&Math.abs(Date.now()/1000-timestamp)<=300&&signatures.length){
+   const prefix=new TextEncoder().encode(`${timestamp}.`);
+   const signed=new Uint8Array(prefix.length+raw.length);signed.set(prefix);signed.set(raw,prefix.length);
+   for(const key of signingSecrets){const expected=await hmac(key,signed);if(signatures.some(sig=>eq(expected,sig)))return true;}
+  }
+  // Fall through to the legacy signature only; it must still match the server-side
+  // key for this mode. This supports Test mode before its modern webhook secret is installed.
  }
  const legacy=(req.headers.get("x-paystack-signature")??"").trim().toLowerCase();
  return Boolean(secret&&/^[0-9a-f]{128}$/.test(legacy)&&eq(await hmac(secret,raw),legacy));
