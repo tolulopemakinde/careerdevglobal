@@ -49,25 +49,47 @@ export default function AuthCallbackPage() {
         return;
       }
 
-      const { data: userData } = await supabase.auth.getUser();
-      const metadata = userData.user?.user_metadata || {};
-      const profileId = userData.user?.id;
-      if (profileId) {
-        const profilePayload = {
-          id: profileId,
-          full_name: [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim() || metadata.full_name || userData.user?.email?.split('@')[0] || 'CareerDev Global User',
-          email: userData.user?.email || null,
-          phone: metadata.phone || metadata.whatsapp_phone || null,
-        };
-        const { data: existingProfile } = await supabase.from('profiles').select('id').eq('id', profileId).maybeSingle();
-        if (existingProfile) {
-          await supabase.from('profiles').update({ full_name: profilePayload.full_name, email: profilePayload.email, phone: profilePayload.phone }).eq('id', profileId);
-        } else {
-          await supabase.from('profiles').insert(profilePayload);
-        }
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        if (mounted) setError('Your email was verified, but we could not load your account details. Please sign in and contact support if the problem continues.');
+        return;
       }
 
-      const account = accountParam || userData.user?.user_metadata?.requested_account_type;
+      const user = userData.user;
+      const metadata = user.user_metadata || {};
+      const profilePayload = {
+        id: user.id,
+        full_name: [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim() || metadata.full_name || user.email?.split('@')[0] || 'CareerDev Global User',
+        email: user.email || null,
+        phone: metadata.phone || metadata.whatsapp_phone || null,
+      };
+      const { data: existingProfile, error: profileLookupError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileLookupError) {
+        if (mounted) setError('Your email was verified, but we could not check your CareerDev Global profile. Please sign in and contact support if the problem continues.');
+        return;
+      }
+
+      const profileWrite = existingProfile
+        ? await supabase.from('profiles').update({
+            full_name: profilePayload.full_name,
+            email: profilePayload.email,
+            phone: profilePayload.phone,
+          }).eq('id', user.id)
+        : await supabase.from('profiles').insert(profilePayload);
+
+      if (profileWrite.error) {
+        if (mounted) setError('Your email was verified, but your account profile could not be synchronized. Please sign in and contact support if the problem continues.');
+        return;
+      }
+
+      // Coach applications remain client-role until administrator approval.
+      // admin_review_coach_application performs the protected role promotion.
+      const account = accountParam || metadata.requested_account_type;
       const destination = account === 'coach'
         ? '/coach-registration'
         : account === 'admin'
