@@ -6,6 +6,7 @@ import { createSupabaseBrowserClient } from '../../lib/supabase-browser';
 
 export default function ResetPasswordPage() {
   const [ready, setReady] = useState(false);
+  const [account, setAccount] = useState<'client' | 'coach' | 'admin'>('client');
   const [checking, setChecking] = useState(true);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -14,6 +15,8 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const requestedAccount = new URLSearchParams(window.location.search).get('account');
+    if (requestedAccount === 'coach' || requestedAccount === 'admin' || requestedAccount === 'client') setAccount(requestedAccount);
     const supabase = createSupabaseBrowserClient();
     let active = true;
     let recoveryEventSeen = false;
@@ -100,7 +103,7 @@ export default function ResetPasswordPage() {
           <div className="cdg-auth-success" role="status" aria-live="polite">
             <h2>Password updated</h2>
             <p>Your password has been changed successfully. Please sign in again using your new password.</p>
-            <Link className="cdg-auth-success-button" href="/client/login">Go to Log In</Link>
+            <Link className="cdg-auth-success-button" href={account === 'coach' ? '/coach/login' : account === 'admin' ? '/admin/login' : '/client/login'}>Go to Log In</Link>
           </div>
         ) : ready ? (
           <form onSubmit={submit}>
@@ -117,7 +120,7 @@ export default function ResetPasswordPage() {
           </div>
         )}
         {error && ready && <div className="cdg-auth-message cdg-auth-error" role="alert">{error}</div>}
-        {!complete && <div className="cdg-auth-footer"><Link href="/client/login">Back to Log In</Link></div>}
+        {!complete && <div className="cdg-auth-footer"><Link href={account === 'coach' ? '/coach/login' : account === 'admin' ? '/admin/login' : '/client/login'}>Back to Log In</Link></div>}
       </section>
     </main>
   );
