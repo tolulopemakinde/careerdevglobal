@@ -49,6 +49,9 @@ jobs:
       - name: Test the CEO Operations release and runtime guards
         run: node --test tests/test-admin-ceo-operations-workspace.mjs tests/test-staff-admin-agent-operational-policy.mjs
 
+      - name: Test Admin User Directory actions and server-side safeguards
+        run: node --test tests/test-admin-manage-user-security.mjs
+
       - name: Run source-secret audit
         run: npm run audit:source
 
