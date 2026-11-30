@@ -179,6 +179,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
           <small id="role-phone-help" className="cdg-auth-field-help">Use the number you want CareerDev Global to use for WhatsApp communication.</small>
         </>}
         <label htmlFor="role-password">Password</label><input id="role-password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} />
+        {mode === 'login' && <div style={{display:'flex',justifyContent:'flex-end',marginTop:-6,marginBottom:12}}><Link href={`/forgot-password?account=${accountType}`} style={{color:'#0879ad',fontWeight:700,fontSize:14}}>Forgot password?</Link></div>}
         {mode === 'signup' && <><label htmlFor="role-confirm">Confirm password</label><input id="role-confirm" type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={e=>setConfirm(e.target.value)} /></>}
 
         {mode === 'signup' && (accountType === 'client' || accountType === 'coach') && (
