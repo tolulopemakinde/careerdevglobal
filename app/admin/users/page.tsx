@@ -15,6 +15,9 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -24,12 +27,14 @@ export default function AdminUsersPage() {
       window.location.href = '/admin/login';
       return;
     }
+    setCurrentUserId(authData.user.id);
     const { data: roleData, error: roleError } = await supabase.rpc('get_my_role');
-    if (roleError || !['admin', 'staff'].includes(roleData?.role)) {
-      setMessage('Staff/Admin access is required.');
+    if (roleError || roleData?.role !== 'admin') {
+      setMessage('Administrator access is required to manage users.');
       setLoading(false);
       return;
     }
+    setCurrentUserRole(roleData.role);
     if (roleData?.status && roleData.status !== 'active') {
       setMessage('Your Staff/Admin account is not active.');
       setLoading(false);
@@ -45,6 +50,56 @@ export default function AdminUsersPage() {
   }
 
   useEffect(() => { load(); }, []);
+
+  async function manageUser(user: Row, action: 'deactivate' | 'activate' | 'delete') {
+    if (currentUserRole !== 'admin') {
+      setMessage('Administrator access is required to manage users.');
+      return;
+    }
+    if (user.id === currentUserId) {
+      setMessage('You cannot deactivate or delete your own administrator account.');
+      return;
+    }
+    if (String(user.role).toLowerCase() === 'admin') {
+      setMessage('Administrator accounts are protected from deactivation and deletion in the User Directory.');
+      return;
+    }
+
+    if (action === 'delete') {
+      const confirmed = window.confirm(
+        `Permanently delete ${user.full_name || user.email || 'this user'}? This removes the authentication account and cannot be undone. Related records may be retained where platform data-integrity rules require it.`
+      );
+      if (!confirmed) return;
+      const typedEmail = window.prompt(`To confirm permanent deletion, enter this user's email address exactly:\n\n${user.email}`);
+      if (typedEmail?.trim().toLowerCase() !== String(user.email || '').trim().toLowerCase()) {
+        setMessage('Deletion cancelled: email confirmation did not match.');
+        return;
+      }
+    } else {
+      const label = action === 'deactivate' ? 'Deactivate' : 'Reactivate';
+      if (!window.confirm(`${label} access for ${user.full_name || user.email || 'this user'}?`)) return;
+    }
+
+    setActionBusy(user.id);
+    setMessage('');
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+        body: { action, user_id: user.id, confirmation: action === 'delete' ? String(user.email).trim().toLowerCase() : undefined },
+      });
+      if (error) throw new Error(data?.error || error.message || 'User action failed.');
+      if (data?.error) throw new Error(data.error);
+      setMessage(data?.message || (action === 'delete' ? 'User deleted.' : action === 'deactivate' ? 'User deactivated.' : 'User reactivated.'));
+      if (selected?.id === user.id) {
+        setSelected(null);
+        setDetails(null);
+      }
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'User action failed. Please try again.');
+    } finally {
+      setActionBusy(null);
+    }
+  }
 
   async function viewDetails(user: Row) {
     setSelected(user);
@@ -80,7 +135,7 @@ export default function AdminUsersPage() {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email, country…" style={{ flex: '1 1 300px', padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }} />
           <select value={role} onChange={e => setRole(e.target.value)} style={{ padding: 10, border: '1px solid #c8d9e8', borderRadius: 9 }}><option value="all">All roles</option><option value="client">Clients</option><option value="coach">Coaches</option><option value="staff">Staff</option><option value="admin">Administrators</option></select>
         </div>
-        {loading ? <p>Loading users…</p> : <div style={{ overflowX: 'auto', marginTop: 16 }}><table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 850 }}><thead><tr>{['Name','Email','Role','Status','Country','Timezone','Created','Actions'].map(h => <th key={h} style={{ textAlign: 'left', padding: 10, borderBottom: '2px solid #dbe6ef', fontSize: 12, color: '#607487' }}>{h}</th>)}</tr></thead><tbody>{visible.map(u => <tr key={u.id}>{[u.full_name,u.email,u.role,u.status,u.country,u.timezone,u.created_at].map((v,i) => <td key={i} style={{ padding: 10, borderBottom: '1px solid #edf2f6', fontSize: 13 }}>{String(v ?? '—')}</td>)}<td style={{ padding: 10, borderBottom: '1px solid #edf2f6' }}><button onClick={() => viewDetails(u)} style={button}>View details</button></td></tr>)}</tbody></table>{visible.length === 0 && <p style={{ color: '#607487' }}>No users found.</p>}</div>}
+        {loading ? <p>Loading users…</p> : <div style={{ overflowX: 'auto', marginTop: 16 }}><table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 850 }}><thead><tr>{['Name','Email','Role','Status','Country','Timezone','Created','Actions'].map(h => <th key={h} style={{ textAlign: 'left', padding: 10, borderBottom: '2px solid #dbe6ef', fontSize: 12, color: '#607487' }}>{h}</th>)}</tr></thead><tbody>{visible.map(u => <tr key={u.id}>{[u.full_name,u.email,u.role,u.status,u.country,u.timezone,u.created_at].map((v,i) => <td key={i} style={{ padding: 10, borderBottom: '1px solid #edf2f6', fontSize: 13 }}>{String(v ?? '—')}</td>)}<td style={{ padding: 10, borderBottom: '1px solid #edf2f6' }}><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button onClick={() => viewDetails(u)} style={button}>View details</button>{currentUserRole === 'admin' && u.id !== currentUserId && String(u.role).toLowerCase() !== 'admin' && <><button disabled={actionBusy === u.id} onClick={() => manageUser(u, u.status === 'active' ? 'deactivate' : 'activate')} style={{ ...button, opacity: actionBusy === u.id ? .6 : 1 }}>{actionBusy === u.id ? 'Working…' : u.status === 'active' ? 'Deactivate' : 'Reactivate'}</button><button disabled={actionBusy === u.id} onClick={() => manageUser(u, 'delete')} style={{ ...button, borderColor: '#e4b7b7', color: '#a32626', opacity: actionBusy === u.id ? .6 : 1 }}>Delete</button></>}</div></td></tr>)}</tbody></table>{visible.length === 0 && <p style={{ color: '#607487' }}>No users found.</p>}</div>}
       </section>
 
       {selected && <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(4,24,40,.48)', zIndex: 50, padding: 16, overflowY: 'auto' }} onClick={() => setSelected(null)}>
