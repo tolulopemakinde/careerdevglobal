@@ -1,31 +1,32 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "CareerDev Global official website logo";
+export const alt = "CareerDev Global official logo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
-  // S2.svg is the exact logo displayed in the website header. Use that
-  // original vector asset directly; do not redraw, crop, or restyle it.
+  // F1.png is the existing, high-resolution raster wordmark used for
+  // CareerDev Global branding. PNG is deliberately used here because
+  // social preview renderers do not consistently rasterize complex SVGs.
   const deploymentHost = process.env.VERCEL_URL;
   const logoUrl = deploymentHost
-    ? `https://${deploymentHost}/S2.svg`
-    : "https://www.careerdevglobal.com/S2.svg";
+    ? `https://${deploymentHost}/F1.png`
+    : "https://www.careerdevglobal.com/F1.png";
 
   const response = await fetch(logoUrl, {
-    headers: { accept: "image/svg+xml" },
+    headers: { accept: "image/png" },
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error(`Unable to load the website logo: ${response.status}`);
+    throw new Error(`Unable to load CareerDev Global PNG logo: ${response.status}`);
   }
 
   const logoBytes = new Uint8Array(await response.arrayBuffer());
   let binary = "";
   for (const byte of logoBytes) binary += String.fromCharCode(byte);
-  const logoDataUri = `data:image/svg+xml;base64,${btoa(binary)}`;
+  const logoDataUri = `data:image/png;base64,${btoa(binary)}`;
 
   return new ImageResponse(
     (
@@ -36,15 +37,15 @@ export default async function OpenGraphImage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#ffffff",
-          padding: "70px 55px",
+          padding: "55px 45px",
           boxSizing: "border-box",
+          backgroundColor: "#ffffff",
         }}
       >
         <img
           src={logoDataUri}
-          width="1090"
-          height="368"
+          width="1110"
+          height="402"
           alt="CareerDev Global"
           style={{ objectFit: "contain" }}
         />
