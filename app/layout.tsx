@@ -46,7 +46,7 @@ const organizationSchema = {
       "@id": `${SITE_URL}/#organization`,
       name: "CareerDev Global",
       url: SITE_URL,
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/S2.svg` },
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/F1.png` },
       slogan: "Unleashing Your Potential",
       description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence."
     },
