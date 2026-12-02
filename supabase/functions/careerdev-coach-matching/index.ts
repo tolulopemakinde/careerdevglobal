@@ -5,7 +5,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("CAREERDEV_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const distributedRateLimitEnabled = Deno.env.get("DISTRIBUTED_RATE_LIMIT_ENABLED") !== "false";
 const configuredOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((origin) => origin.trim()).filter(Boolean);
-const allowedOrigins = [...new Set([...configuredOrigins, "https://www.careerdevglobal.com", "https://careerdevglobal-nine.vercel.app"])];
+const allowedOrigins = [...new Set([...configuredOrigins, "https://careerdevglobal.com", "https://www.careerdevglobal.com", "https://careerdevglobal-nine.vercel.app"])];
 const model = new Supabase.ai.Session("gte-small");
 const publicCoach = (coach: any) => ({ coach_id: coach.coach_id, display_name: coach.display_name, headline: coach.headline, bio: coach.bio, specializations: coach.specializations, coaching_formats: coach.coaching_formats, languages: coach.languages, timezone: coach.timezone, country: coach.country, years_coaching: coach.years_coaching });
 Deno.serve(async (request) => {
@@ -34,18 +34,22 @@ Deno.serve(async (request) => {
     if (!parsed.ok) return securityError(parsed.code, parsed.code === "PAYLOAD_TOO_LARGE" ? 413 : 400, requestId, origin);
     const validated = validateCoachMatchingInput(parsed.value);
     if (!validated.ok) return securityError("INVALID_INPUT", 400, requestId, origin);
-    const { goal, mode, signals } = validated.value;
+    const { goal, mode, signals, country, language, specialization } = validated.value;
     if (!serviceRoleKey) return securityError("INTERNAL_ERROR", 503, requestId, origin, { retryAfterSeconds: 60 });
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: candidates, error: candidateError } = await supabase.rpc("get_public_coach_matching_candidates", { p_limit: 20 });
+    const filters = { p_country: country, p_language: language, p_specialization: specialization };
+    const { data: candidates, error: candidateError } = await supabase.rpc("get_public_coach_matching_candidates_filtered", { p_limit: 20, ...filters });
     if (candidateError) throw candidateError;
     const list = Array.isArray(candidates) ? candidates : [];
     const available = list.map(publicCoach);
     const embedding = Array.from(await model.run([goal, ...signals].join(". "), { mean_pool: true, normalize: true }));
-    const { data, error } = await supabase.rpc("find_public_coach_matches", { p_query_embedding: embedding, p_mode: mode, p_limit: 10 });
+    const embeddingsCurrent = list.every((coach: any) => coach.has_embedding && coach.embedding_current);
+    const { data, error } = embeddingsCurrent
+      ? await supabase.rpc("find_public_coach_matches_filtered", { p_query_embedding: embedding, p_mode: mode, p_limit: 10, ...filters })
+      : { data: [], error: null };
     if (error) throw error;
     let ranked = Array.isArray(data) ? data : [];
-    let fallback = false;
+    let fallback = !embeddingsCurrent;
     if (ranked.length === 0) {
       const scored: any[] = [];
       for (const coach of list) {
@@ -63,7 +67,7 @@ Deno.serve(async (request) => {
       ranked = scored.slice(0, 10);
       fallback = true;
     }
-    return securityResponse({ engine: "07B.92", model: "gte-small", goal, mode, signals, matches: ranked, available_coaches: available, fallback }, 200, requestId, origin);
+    return securityResponse({ engine: "07B.93", model: "gte-small", goal, mode, signals, filters: { country, language, specialization }, matches: ranked, available_coaches: available, fallback }, 200, requestId, origin);
   } catch (error) {
     console.error(JSON.stringify(diagnosticRecord(requestId, error)));
     return securityError("INTERNAL_ERROR", 500, requestId, origin);

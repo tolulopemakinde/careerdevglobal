@@ -276,9 +276,9 @@ export default function CoachProfilePage() {
       </section>
       <section className="profile-grid">
         <div>
-          <article className="profile-card"><h2>About</h2><p>{profile.bio || profile.professional_bio || 'Professional coaching support tailored to your goals.'}</p></article>
+          <article className="profile-card"><h2>Professional bio</h2><p>{profile.professional_bio || profile.bio || 'Professional coaching support tailored to your goals.'}</p></article>
           <article className="profile-card"><h2>Specializations</h2><div className="chips">{(profile.specializations || []).map((x: string) => <span key={x}>{x}</span>)}</div></article>
-          <article className="profile-card"><h2>Professional background</h2><p>{profile.professional_bio || 'A goal-focused coaching approach designed around the client’s needs and context.'}</p><div className="meta-row"><span>{profile.years_coaching ? `${profile.years_coaching} years coaching` : 'Verified coach'}</span><span>{(profile.languages || []).join(' · ') || 'Languages available on request'}</span></div></article>
+          <article className="profile-card"><h2>Coaching approach</h2><p>{profile.methodology || 'A goal-focused coaching approach designed around the client’s needs and context.'}</p><div className="meta-row"><span>{profile.years_coaching ? `${profile.years_coaching} years coaching` : 'Verified coach'}</span><span>{(profile.languages || []).join(' · ') || 'Languages available on request'}</span></div></article>
           {(safeExternalUrl(profile.linkedin_url) || safeExternalUrl(profile.website_url)) && (
             <article className="profile-card">
               <h2>Connect with this coach</h2>

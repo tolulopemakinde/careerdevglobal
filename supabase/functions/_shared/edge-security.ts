@@ -11,6 +11,9 @@ export type CoachMatchingInput = {
   goal: string;
   mode: "Any format" | "Structured" | "Conversational";
   signals: string[];
+  country: string | null;
+  language: string | null;
+  specialization: string | null;
 };
 
 type ResponseOptions = {
@@ -77,8 +80,23 @@ export function validateCoachMatchingInput(input: unknown): { ok: true; value: C
   const rawSignals = body.signals;
   if (rawSignals !== undefined && (!Array.isArray(rawSignals) || rawSignals.some((signal) => typeof signal !== "string" || !signal.trim()))) return { ok: false };
   const signals = (rawSignals as string[] | undefined)?.map((signal) => signal.trim()) ?? [];
-  if (signals.length > COACH_MATCHING_MAX_SIGNALS || goal.length < 1 || goal.length > COACH_MATCHING_MAX_GOAL_LENGTH || !["Any format", "Structured", "Conversational"].includes(mode)) return { ok: false };
-  return { ok: true, value: { goal, mode: mode as CoachMatchingInput["mode"], signals } };
+  const optionalFilter = (key: string): string | null | false => {
+    const raw = body[key];
+    if (raw === undefined || raw === null || raw === "") return null;
+    if (typeof raw !== "string" || raw.trim().length > 100) return false;
+    return raw.trim();
+  };
+  const country = optionalFilter("country");
+  const language = optionalFilter("language");
+  const specialization = optionalFilter("specialization");
+  if (country === false || language === false || specialization === false ||
+      signals.length > COACH_MATCHING_MAX_SIGNALS || goal.length < 1 ||
+      goal.length > COACH_MATCHING_MAX_GOAL_LENGTH ||
+      !["Any format", "Structured", "Conversational"].includes(mode)) return { ok: false };
+  return { ok: true, value: {
+    goal, mode: mode as CoachMatchingInput["mode"], signals,
+    country, language, specialization,
+  } };
 }
 /** Pass a client key only when it came from trusted platform infrastructure or verified auth. */
 export function requestKey(_request: Request, authenticatedUserId?: string, trustedClientKey?: string): string {
