@@ -152,6 +152,7 @@ AS $function$
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND csp.embedding IS NOT NULL
+      AND csp.source_text IS NOT DISTINCT FROM public.coach_semantic_source_text(cmp.coach_id)
       AND EXISTS (
         SELECT 1 FROM public.coach_availability ca
         WHERE ca.coach_id = c.id AND ca.active = true AND ca.end_time > ca.start_time
