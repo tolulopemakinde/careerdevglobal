@@ -484,13 +484,13 @@ AS $function$
     );
 $function$;
 
-REVOKE ALL ON FUNCTION public.coach_semantic_source_text(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.coach_semantic_source_text(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_public_coach_matching_candidates(integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.find_public_coach_matches(vector, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_public_coach_matching_candidates_filtered(integer, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.find_public_coach_matches_filtered(vector, text, integer, text, text, text) FROM PUBLIC, anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION public.coach_semantic_source_text(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.coach_semantic_source_text(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_public_coach_matching_candidates(integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.find_public_coach_matches(vector, text, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_public_coach_matching_candidates_filtered(integer, text, text, text) TO service_role;
