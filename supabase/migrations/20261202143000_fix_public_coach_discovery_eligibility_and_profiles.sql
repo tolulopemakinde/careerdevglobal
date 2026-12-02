@@ -59,7 +59,6 @@ AS $function$
     AND c.application_status::text = 'approved'
     AND pr.role::text = 'coach'
     AND pr.status = 'active'
-    AND cbo.onboarding_status IN ('approved', 'active', 'completed')
     AND cbo.required_agreements_accepted = true
     AND cbo.eligible_for_activation = true
     AND EXISTS (
@@ -103,7 +102,6 @@ AS $function$
       AND c.application_status::text = 'approved'
       AND pr.role::text = 'coach'
       AND pr.status = 'active'
-      AND cbo.onboarding_status IN ('approved', 'active', 'completed')
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND EXISTS (
@@ -151,7 +149,6 @@ AS $function$
       AND c.application_status::text = 'approved'
       AND pr.role::text = 'coach'
       AND pr.status = 'active'
-      AND cbo.onboarding_status IN ('approved', 'active', 'completed')
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND csp.embedding IS NOT NULL
@@ -226,7 +223,6 @@ AS $function$
       AND c.application_status::text = 'approved'
       AND pr.role::text = 'coach'
       AND pr.status = 'active'
-      AND cbo.onboarding_status IN ('approved', 'active', 'completed')
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND EXISTS (
@@ -286,7 +282,6 @@ AS $function$
       AND c.application_status::text = 'approved'
       AND pr.role::text = 'coach'
       AND pr.status = 'active'
-      AND cbo.onboarding_status IN ('approved', 'active', 'completed')
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND csp.embedding IS NOT NULL
@@ -391,7 +386,6 @@ AS $function$
     AND c.application_status::text = 'approved'
     AND pr.role::text = 'coach'
     AND pr.status = 'active'
-    AND cbo.onboarding_status IN ('approved', 'active', 'completed')
     AND cbo.required_agreements_accepted = true
     AND cbo.eligible_for_activation = true
     AND EXISTS (
