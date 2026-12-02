@@ -27,6 +27,88 @@ AS $function$
 $function$;
 
 
+CREATE OR REPLACE FUNCTION public.admin_activate_coach(p_coach_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  role_name text;
+  blockers jsonb := '[]'::jsonb;
+  active_slots integer;
+BEGIN
+  SELECT role::text INTO role_name
+  FROM public.profiles
+  WHERE id = auth.uid() AND status = 'active';
+
+  IF role_name IS NULL OR role_name NOT IN ('admin', 'staff') THEN
+    RAISE EXCEPTION 'Admin access required';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.coaches
+    WHERE id = p_coach_id AND application_status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Coach is not approved';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.coach_marketplace_profiles
+    WHERE coach_id = p_coach_id AND verification_status = 'verified'
+  ) THEN
+    blockers := blockers || jsonb_build_array('verification_required');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.coach_marketplace_onboarding
+    WHERE coach_id = p_coach_id AND required_agreements_accepted = true
+  ) THEN
+    blockers := blockers || jsonb_build_array('agreements_required');
+  END IF;
+
+  -- Query the base availability table. coach_marketplace_availability is a
+  -- self-scoped view and returns no rows when an Admin activates another coach.
+  SELECT COUNT(*) INTO active_slots
+  FROM public.coach_availability
+  WHERE coach_id = p_coach_id
+    AND active = true
+    AND end_time > start_time;
+
+  IF active_slots = 0 THEN
+    blockers := blockers || jsonb_build_array('availability_required');
+  END IF;
+
+  IF jsonb_array_length(blockers) > 0 THEN
+    UPDATE public.coach_marketplace_onboarding
+    SET eligible_for_activation = false,
+        activation_blockers = blockers,
+        eligibility_checked_at = now(),
+        last_reviewed_by = auth.uid(),
+        last_reviewed_at = now(),
+        updated_at = now()
+    WHERE coach_id = p_coach_id;
+
+    RETURN jsonb_build_object('activated', false, 'blockers', blockers);
+  END IF;
+
+  UPDATE public.coach_marketplace_onboarding
+  SET eligible_for_activation = true,
+      activation_blockers = '[]'::jsonb,
+      eligibility_checked_at = now(),
+      last_reviewed_by = auth.uid(),
+      last_reviewed_at = now(),
+      updated_at = now()
+  WHERE coach_id = p_coach_id;
+
+  UPDATE public.coach_marketplace_profiles
+  SET marketplace_status = 'active', updated_at = now()
+  WHERE coach_id = p_coach_id;
+
+  RETURN jsonb_build_object('activated', true, 'coach_id', p_coach_id);
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_public_coach_directory()
 RETURNS TABLE(
   coach_id uuid, display_name text, headline text, bio text, avatar_url text,
