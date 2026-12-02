@@ -246,7 +246,7 @@ AS $function$
       )
   ), scored AS (
     SELECT e.*,
-      CASE WHEN p_mode = 'Any format' OR p_mode = ANY(e.coaching_formats) THEN 1 ELSE 0 END AS mode_fit
+      CASE WHEN p_mode = 'Any format' OR p_mode = ANY(COALESCE(e.coaching_formats, ARRAY[]::text[])) THEN 1 ELSE 0 END AS mode_fit
     FROM eligible e
   ), ranked AS (
     SELECT *, ROUND((semantic_score * 75 + mode_fit * 25)::numeric, 2) AS combined_score
@@ -390,7 +390,7 @@ AS $function$
       ))
   ), scored AS (
     SELECT e.*,
-      CASE WHEN p_mode = 'Any format' OR p_mode = ANY(e.coaching_formats) THEN 1 ELSE 0 END AS mode_fit
+      CASE WHEN p_mode = 'Any format' OR p_mode = ANY(COALESCE(e.coaching_formats, ARRAY[]::text[])) THEN 1 ELSE 0 END AS mode_fit
     FROM eligible e
   ), ranked AS (
     SELECT *, ROUND((semantic_score * 75 + mode_fit * 25)::numeric, 2) AS combined_score
