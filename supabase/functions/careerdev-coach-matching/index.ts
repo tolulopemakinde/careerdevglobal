@@ -34,15 +34,16 @@ Deno.serve(async (request) => {
     if (!parsed.ok) return securityError(parsed.code, parsed.code === "PAYLOAD_TOO_LARGE" ? 413 : 400, requestId, origin);
     const validated = validateCoachMatchingInput(parsed.value);
     if (!validated.ok) return securityError("INVALID_INPUT", 400, requestId, origin);
-    const { goal, mode, signals } = validated.value;
+    const { goal, mode, signals, country, language, specialization } = validated.value;
     if (!serviceRoleKey) return securityError("INTERNAL_ERROR", 503, requestId, origin, { retryAfterSeconds: 60 });
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: candidates, error: candidateError } = await supabase.rpc("get_public_coach_matching_candidates", { p_limit: 20 });
+    const filters = { p_country: country, p_language: language, p_specialization: specialization };
+    const { data: candidates, error: candidateError } = await supabase.rpc("get_public_coach_matching_candidates_filtered", { p_limit: 20, ...filters });
     if (candidateError) throw candidateError;
     const list = Array.isArray(candidates) ? candidates : [];
     const available = list.map(publicCoach);
     const embedding = Array.from(await model.run([goal, ...signals].join(". "), { mean_pool: true, normalize: true }));
-    const { data, error } = await supabase.rpc("find_public_coach_matches", { p_query_embedding: embedding, p_mode: mode, p_limit: 10 });
+    const { data, error } = await supabase.rpc("find_public_coach_matches_filtered", { p_query_embedding: embedding, p_mode: mode, p_limit: 10, ...filters });
     if (error) throw error;
     let ranked = Array.isArray(data) ? data : [];
     let fallback = false;
@@ -63,7 +64,7 @@ Deno.serve(async (request) => {
       ranked = scored.slice(0, 10);
       fallback = true;
     }
-    return securityResponse({ engine: "07B.92", model: "gte-small", goal, mode, signals, matches: ranked, available_coaches: available, fallback }, 200, requestId, origin);
+    return securityResponse({ engine: "07B.93", model: "gte-small", goal, mode, signals, filters: { country, language, specialization }, matches: ranked, available_coaches: available, fallback }, 200, requestId, origin);
   } catch (error) {
     console.error(JSON.stringify(diagnosticRecord(requestId, error)));
     return securityError("INTERNAL_ERROR", 500, requestId, origin);
