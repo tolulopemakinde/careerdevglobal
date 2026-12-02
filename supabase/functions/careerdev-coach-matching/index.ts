@@ -43,10 +43,13 @@ Deno.serve(async (request) => {
     const list = Array.isArray(candidates) ? candidates : [];
     const available = list.map(publicCoach);
     const embedding = Array.from(await model.run([goal, ...signals].join(". "), { mean_pool: true, normalize: true }));
-    const { data, error } = await supabase.rpc("find_public_coach_matches_filtered", { p_query_embedding: embedding, p_mode: mode, p_limit: 10, ...filters });
+    const embeddingsCurrent = list.every((coach: any) => coach.has_embedding && coach.embedding_current);
+    const { data, error } = embeddingsCurrent
+      ? await supabase.rpc("find_public_coach_matches_filtered", { p_query_embedding: embedding, p_mode: mode, p_limit: 10, ...filters })
+      : { data: [], error: null };
     if (error) throw error;
     let ranked = Array.isArray(data) ? data : [];
-    let fallback = false;
+    let fallback = !embeddingsCurrent;
     if (ranked.length === 0) {
       const scored: any[] = [];
       for (const coach of list) {
