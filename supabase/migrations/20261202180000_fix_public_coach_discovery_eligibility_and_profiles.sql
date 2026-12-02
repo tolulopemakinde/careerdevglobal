@@ -221,7 +221,7 @@ AS $function$
       cmp.timezone,
       cmp.country,
       cmp.years_coaching,
-      1 - (csp.embedding <=> p_query_embedding) AS semantic_score
+      1 - (csp.embedding OPERATOR(extensions.<=>) p_query_embedding) AS semantic_score
     FROM public.coach_marketplace_profiles cmp
     JOIN public.coaches c ON c.id = cmp.coach_id
     JOIN public.profiles pr ON pr.id = c.profile_id
@@ -356,7 +356,7 @@ AS $function$
       cmp.timezone,
       cmp.country,
       cmp.years_coaching,
-      1 - (csp.embedding <=> p_query_embedding) AS semantic_score
+      1 - (csp.embedding OPERATOR(extensions.<=>) p_query_embedding) AS semantic_score
     FROM public.coach_marketplace_profiles cmp
     JOIN public.coaches c ON c.id = cmp.coach_id
     JOIN public.profiles pr ON pr.id = c.profile_id
