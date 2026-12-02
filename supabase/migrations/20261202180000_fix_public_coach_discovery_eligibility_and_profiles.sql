@@ -173,7 +173,8 @@ AS $function$
       cmp.country,
       cmp.years_coaching,
       public.coach_semantic_source_text(cmp.coach_id) AS source_text,
-      (csp.embedding IS NOT NULL) AS has_embedding
+      (csp.embedding IS NOT NULL) AS has_embedding,
+      (csp.source_text IS NOT DISTINCT FROM public.coach_semantic_source_text(cmp.coach_id)) AS embedding_current
     FROM public.coach_marketplace_profiles cmp
     JOIN public.coaches c ON c.id = cmp.coach_id
     JOIN public.profiles pr ON pr.id = c.profile_id
@@ -295,7 +296,8 @@ AS $function$
       cmp.country,
       cmp.years_coaching,
       public.coach_semantic_source_text(cmp.coach_id) AS source_text,
-      (csp.embedding IS NOT NULL) AS has_embedding
+      (csp.embedding IS NOT NULL) AS has_embedding,
+      (csp.source_text IS NOT DISTINCT FROM public.coach_semantic_source_text(cmp.coach_id)) AS embedding_current
     FROM public.coach_marketplace_profiles cmp
     JOIN public.coaches c ON c.id = cmp.coach_id
     JOIN public.profiles pr ON pr.id = c.profile_id
@@ -368,6 +370,7 @@ AS $function$
       AND cbo.required_agreements_accepted = true
       AND cbo.eligible_for_activation = true
       AND csp.embedding IS NOT NULL
+      AND csp.source_text IS NOT DISTINCT FROM public.coach_semantic_source_text(cmp.coach_id)
       AND EXISTS (
         SELECT 1 FROM public.coach_availability ca
         WHERE ca.coach_id = c.id AND ca.active = true AND ca.end_time > ca.start_time
