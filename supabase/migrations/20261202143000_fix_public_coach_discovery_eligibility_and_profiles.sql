@@ -8,7 +8,7 @@ LANGUAGE sql
 STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $function$
-  SELECT trim(concat_ws(E'\\n',
+  SELECT trim(concat_ws(E'\n',
     'Professional title: ' || COALESCE(c.professional_title, ''),
     'Professional bio: ' || COALESCE(c.professional_bio, ''),
     'Specializations: ' || COALESCE(array_to_string(p.specializations, ', '), ''),
