@@ -8,6 +8,9 @@ const requiredPatterns = [
   ["body byte limit", "readJsonWithLimit"],
   ["goal validation", "COACH_MATCHING_MAX_GOAL_LENGTH = 4000"],
   ["signal validation", "COACH_MATCHING_MAX_SIGNALS = 10"],
+  ["country filter validation", 'optionalFilter("country")'],
+  ["language filter validation", 'optionalFilter("language")'],
+  ["specialization filter validation", 'optionalFilter("specialization")'],
   ["stable error response", "securityError"],
   ["request correlation", "x-request-id"],
   ["explicit origin handling", "allowedOrigin"],
@@ -36,10 +39,18 @@ for (const pattern of [
   "preflightResponse",
   "diagnosticRecord",
   "securityError(\"INTERNAL_ERROR\"",
+  "get_public_coach_matching_candidates_filtered",
+  "find_public_coach_matches_filtered",
 ]) {
   if (!handler.includes(pattern)) throw new Error(`Coach-matching handler is missing security wiring: ${pattern}`);
 }
 if (handler.includes("candidateError.message") || handler.includes("String(error)")) {
   throw new Error("Coach-matching handler must not return raw backend or exception details.");
 }
-console.log("Edge security validation passed: adapter and coach-matching handler wiring cover P1/P2 controls.");
+for (const [label, pattern] of [
+  ["country filter passed to candidate retrieval", "p_country: country"],
+  ["professional profile-safe matching", "available_coaches: available"],
+]) {
+  if (!handler.includes(pattern)) throw new Error(`Coach-matching handler is missing ${label}.`);
+}
+console.log("Edge security validation passed: adapter, structured filters and coach-matching handler wiring cover P1/P2 controls.");
