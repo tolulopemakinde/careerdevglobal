@@ -1,6 +1,6 @@
 -- Allow a coach's own profile updates to invalidate their private semantic index row.
 -- The semantic payload and embedding remain unavailable to authenticated clients.
-grant select (coach_id) on public.coach_semantic_profiles to authenticated;
+grant select on public.coach_semantic_profiles to authenticated;
 grant update (embedding, source_text, updated_at) on public.coach_semantic_profiles to authenticated;
 
 drop policy if exists "coaches can read own semantic profile key" on public.coach_semantic_profiles;
