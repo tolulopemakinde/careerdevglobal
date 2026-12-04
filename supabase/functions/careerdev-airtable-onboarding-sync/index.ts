@@ -149,11 +149,10 @@ Deno.serve(async (request: Request) => {
         "Full Name": fullName,
         "Email": profile.email || user.email || "",
         "Registration Date": dateOnly(profile.created_at) || dateOnly(user.created_at),
-        "Onboarding Status": clientOnboardingStatus(),
-        "Profile Complete": false,
+        // Airtable owns operational onboarding progress. Omit these fields so an
+        // account sync cannot reset staff/client progress on subsequent logins.
         "Platform Sync Status": "Synced",
         "Last Synced At": new Date().toISOString(),
-        "Orientation Complete": false,
       };
       const synced = await upsertAirtable(airtableToken, AIRTABLE_CLIENTS_TABLE_ID, fields);
       return json({ ok: true, recordType, airtableRecordId: synced.id }, 200, origin);
@@ -186,15 +185,14 @@ Deno.serve(async (request: Request) => {
       "Full Name": fullName,
       "Email": profile.email || user.email || "",
       "Application Date": dateOnly(application.created_at),
+      // Application status is mirrored from the platform application record.
+      // Credential review, video follow-up and marketplace readiness are Airtable-
+      // managed operational decisions and must never be reset by a login sync.
       "Application Status": status,
-      "Credential Verification": "Not Started",
       "Professional Profile Complete": profileComplete,
-      "Onboarding Video Sent": false,
-      "Marketplace Readiness": "Not Ready",
       "Platform Sync Status": "Synced",
       "Last Synced At": new Date().toISOString(),
     };
-    if (application.professional_bio?.trim()) fields["Internal Review Notes"] = "Professional bio submitted with coach application; verify credentials and profile during admin review.";
     const synced = await upsertAirtable(airtableToken, AIRTABLE_COACHES_TABLE_ID, fields);
     return json({ ok: true, recordType, airtableRecordId: synced.id }, 200, origin);
   } catch (error) {
