@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { createSupabaseBrowserClient } from '../lib/supabase-browser';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 export type AccountType = 'client' | 'coach' | 'admin';
 type Props = { mode: 'login' | 'signup'; accountType: AccountType };
@@ -75,6 +76,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (error) {
         setError(error.message);
       } else {
+        trackAnalyticsEvent('sign_up', { method: 'email', account_type: accountType });
         if (pilotOptIn && (accountType === 'client' || accountType === 'coach')) {
           try {
             const pilotResponse = await fetch('/api/pilot-opt-in', {
@@ -123,6 +125,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (error) {
         setError(error.message);
       } else {
+        trackAnalyticsEvent('login', { method: 'email', account_type: accountType });
         const { data: roleData, error: roleError } = await supabase.rpc('get_my_role');
         const role = roleData?.role;
         const status = roleData?.status;
