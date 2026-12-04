@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { createSupabaseBrowserClient } from '../../lib/supabase-browser';
+import { trackAnalyticsEvent } from '../../lib/analytics';
 
 export default function SupportPage() {
   const supabase = createSupabaseBrowserClient();
@@ -18,6 +19,7 @@ export default function SupportPage() {
       const { data, error } = await supabase.functions.invoke('careerdev-support-ticket', { body: { subject, description } });
       if (error) throw error;
       const result = data as { priority_tier?: string } | null;
+      trackAnalyticsEvent('generate_lead', { lead_type: 'support_request', form_name: 'support_request' });
       setMessage('Support request created successfully. Priority: ' + (result?.priority_tier ?? 'standard') + '.');
       setSubject('');
       setDescription('');
