@@ -75,26 +75,6 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (error) {
         setError(error.message);
       } else {
-        if (pilotOptIn && (accountType === 'client' || accountType === 'coach')) {
-          try {
-            const pilotResponse = await fetch('/api/pilot-opt-in', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                firstName: firstName.trim(),
-                lastName: lastName.trim(),
-                phone: phone.trim(),
-                role: accountType,
-              }),
-            });
-            const pilotPayload = await pilotResponse.json().catch(() => ({}));
-            if (!pilotResponse.ok) console.error('Pilot list sync failed:', pilotPayload);
-          } catch (pilotError) {
-            console.error('Pilot list sync request failed:', pilotError);
-          }
-        }
-
         if (data.session) {
           if (accountType === 'client') await syncOnboarding('client');
           window.location.href = c.dashboard;

@@ -1,0 +1,4 @@
+[functions.careerdev-brevo-account-sync]
+# The handler validates user JWTs itself and accepts the project service key
+# only in the apikey header for trusted server-side queue processing.
+verify_jwt = false
