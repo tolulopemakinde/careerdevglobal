@@ -306,6 +306,9 @@ Deno.serve(async (request: Request) => {
   } catch {
     return json({ error: "Invalid request body." }, 400, origin);
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request body." }, 400, origin);
+  }
   const mode = body.mode === undefined ? "dry_run" : body.mode;
   if (mode !== "dry_run" && mode !== "apply") {
     return json({ error: "Mode must be dry_run or apply." }, 400, origin);
@@ -314,7 +317,7 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Provide an explicit allowlist of 1 to 25 email addresses for this run." }, 400, origin);
   }
   const requestedEmails = [...new Set(body.emails.map(emailKey))];
-  if (requestedEmails.some((email) => !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+  if (requestedEmails.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return json({ error: "The email allowlist contains an invalid address." }, 400, origin);
   }
 
