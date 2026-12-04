@@ -54,8 +54,8 @@ create or replace function private.queue_brevo_sync_from_profile_id()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
-  perform private.enqueue_brevo_contact_sync(coalesce(new.profile_id, old.profile_id), tg_table_name);
-  return coalesce(new, old);
+  perform private.enqueue_brevo_contact_sync(new.profile_id, tg_table_name);
+  return new;
 end;
 $$;
 
@@ -104,20 +104,20 @@ execute function private.queue_brevo_sync_from_applicant();
 
 create or replace function private.queue_brevo_sync_from_pilot_signup()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   matched_profile_id uuid;
 begin
   select p.id into matched_profile_id
   from public.profiles p
-  where lower(p.email) = lower(coalesce(new.email, old.email))
+  where lower(p.email) = lower(new.email)
   limit 1;
   if matched_profile_id is not null then
     perform private.enqueue_brevo_contact_sync(matched_profile_id, 'pilot_signups');
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function private.queue_brevo_sync_from_pilot_signup() from public, anon, authenticated;
 drop trigger if exists queue_brevo_sync_pilot_signups on public.pilot_signups;
 create trigger queue_brevo_sync_pilot_signups
