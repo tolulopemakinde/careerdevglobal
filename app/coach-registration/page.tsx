@@ -78,6 +78,16 @@ export default function CoachRegistration() {
         required_agreements_accepted: true, agreements_accepted_at: new Date().toISOString()
       });
       if (insertError) throw insertError;
+      // Sync only after Supabase confirms the coach application insert.
+      // Airtable is an operational mirror; a sync outage must never block the application.
+      try {
+        const { error: syncError } = await supabase.functions.invoke("careerdev-airtable-onboarding-sync", {
+          body: { recordType: "coach" },
+        });
+        if (syncError) console.warn("CareerDev Airtable coach onboarding sync deferred:", syncError.message);
+      } catch (syncError) {
+        console.warn("CareerDev Airtable coach onboarding sync request failed:", syncError);
+      }
       setSubmitted(true);
       setExistingApplicationStatus("submitted");
       window.setTimeout(() => { window.location.href = "/coach-account"; }, 900);
