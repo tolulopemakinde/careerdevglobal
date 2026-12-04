@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-// Dedicated Deno CI validation covers this Edge Function.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -29,7 +28,7 @@ function json(body: unknown, status = 200, origin?: string) {
 }
 
 function bearerToken(request: Request) {
-  return request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
+  return request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
 }
 
 function isServiceRoleKey(apiKey: string) {
@@ -96,7 +95,7 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     CDG_PILOT_CONSENT: pilotConsent,
   };
   if (profile.full_name) {
-    const parts = profile.full_name.trim().split(/\\s+/);
+    const parts = profile.full_name.trim().split(/\s+/);
     attributes.FIRSTNAME = parts.shift() ?? "";
     if (parts.length) attributes.LASTNAME = parts.join(" ");
   }
@@ -138,7 +137,10 @@ Deno.serve(async (request: Request) => {
   try {
     const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "");
     const body = await request.json().catch(() => ({}));
-    const mode = body?.mode === "dry_run" ? "dry_run" : "process_queue";
+    const mode = body?.mode;
+    if (mode !== "dry_run" && mode !== "process_queue") {
+      return json({ error: "A valid synchronization mode is required." }, 400, origin);
+    }
     const admin = createClient(SUPABASE_URL, TRUSTED_PROJECT_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
