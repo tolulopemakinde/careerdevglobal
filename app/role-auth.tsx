@@ -28,6 +28,18 @@ export default function RoleAuth({ mode, accountType }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+
+  async function syncOnboarding(recordType: 'client' | 'coach') {
+    try {
+      const { error: syncError } = await supabase.functions.invoke('careerdev-airtable-onboarding-sync', {
+        body: { recordType },
+      });
+      if (syncError) console.warn('CareerDev Airtable onboarding sync deferred:', syncError.message);
+    } catch (syncError) {
+      console.warn('CareerDev Airtable onboarding sync request failed:', syncError);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setMessage(''); setError('');
@@ -84,6 +96,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
         }
 
         if (data.session) {
+          if (accountType === 'client') await syncOnboarding('client');
           window.location.href = c.dashboard;
           return;
         }
@@ -126,6 +139,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
         } else if (status && status !== 'active') {
           setError('Your CareerDev Global account is not active. Please contact an administrator.');
         } else if (accountType === 'client') {
+          await syncOnboarding('client');
           const next = new URLSearchParams(window.location.search).get('next');
           const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : c.dashboard;
           window.location.href = destination;
