@@ -27,8 +27,9 @@ create index if not exists brevo_contact_sync_queue_expired_lease_idx
   where status = 'processing';
 
 alter table public.brevo_contact_sync_queue enable row level security;
-revoke all on public.brevo_contact_sync_queue from anon, authenticated;
+revoke all on public.brevo_contact_sync_queue from public, anon, authenticated;
 grant select, insert, update on public.brevo_contact_sync_queue to service_role;
+revoke all on sequence public.brevo_contact_sync_queue_id_seq from public, anon, authenticated;
 grant usage, select on sequence public.brevo_contact_sync_queue_id_seq to service_role;
 
 create or replace function private.enqueue_brevo_contact_sync(p_profile_id uuid, p_source text)
