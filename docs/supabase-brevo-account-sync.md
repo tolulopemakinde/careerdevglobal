@@ -19,6 +19,15 @@ Airtable remains the operational onboarding workspace. This integration does not
 - Processing jobs receive a 15-minute lease. If a worker is interrupted, an expired lease makes the job eligible for a later claim.
 - User-facing dry runs require an active Staff/Admin profile. Staff can preview only their own profile; an Admin may preview another profile by ID. Queue processing requires the exact server-side Supabase project service key in the `apikey` header; it is not sent as a Bearer JWT.
 
+## Existing Airtable → Brevo function (legacy fallback)
+
+Production currently has an active v2 Edge Function named `careerdev-brevo-contact-sync`. It reads Airtable onboarding records and updates attributes on existing Brevo contacts only; it requires an active Administrator session and an explicit allowlist of 1–25 email addresses. It is being retained temporarily as a legacy fallback, not as a parallel ongoing account-sync mechanism.
+
+- Do not schedule this function or invoke it for routine account updates. Supabase is the sole intended source for ongoing account synchronisation.
+- Do not run this legacy function alongside the Supabase worker. The legacy function writes `CDG_USER_TYPE` as the text labels `Client`, `Coach`, and `Staff`, whereas the Brevo CATEGORY attribute uses the stored enum values `1`, `2`, and `3` in the new Supabase worker. Running both could overwrite the category with an incompatible value.
+- Retain the deployed function unchanged for now. It is not technically disabled: an authorised Administrator could still invoke it. Treat any fallback use as a separately approved, one-off operation after its category mapping and target records have been reviewed.
+- No legacy function schedule or invocation has been enabled as part of this PR.
+
 ## Events queued
 
 - `profiles`: account creation and changes to role, name, email, phone, country, timezone, or active status.
