@@ -1,0 +1,41 @@
+name: Supabase Edge Function validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/careerdev-brevo-account-sync/**"
+      - ".github/workflows/supabase-edge-validation.yml"
+  push:
+    branches:
+      - "feat/supabase-brevo-account-sync-2026-12"
+    paths:
+      - "supabase/functions/careerdev-brevo-account-sync/**"
+      - ".github/workflows/supabase-edge-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-edge-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno:
+    name: Deno format and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check formatting
+        run: deno fmt --check supabase/functions/careerdev-brevo-account-sync/index.ts
+
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/careerdev-brevo-account-sync/index.ts
