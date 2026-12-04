@@ -3,20 +3,21 @@ import { createSupabaseServerClient } from "../lib/supabase-server";
 
 const SITE_URL = "https://www.careerdevglobal.com";
 
-// Only public, user-facing routes are listed. Account and dashboard routes are intentionally excluded.
+// Only public, user-facing routes are listed. Account, sign-in, dashboard and
+// coach-application routes are intentionally excluded from search indexing.
 const publicRoutes: Array<{ path: string; changeFrequency: "weekly" | "monthly"; priority: number }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.8 },
   { path: "/career-intelligence", changeFrequency: "monthly", priority: 0.8 },
   { path: "/coach-matching", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/coach-registration", changeFrequency: "monthly", priority: 0.6 },
   { path: "/career-insights", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/book-coaching", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/book-service", changeFrequency: "monthly", priority: 0.7 },
   { path: "/blog", changeFrequency: "weekly", priority: 0.9 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
   { path: "/help-center", changeFrequency: "monthly", priority: 0.6 },
   { path: "/privacy-policy", changeFrequency: "monthly", priority: 0.3 },
   { path: "/conditions-of-use", changeFrequency: "monthly", priority: 0.3 },
-  { path: "/book-service", changeFrequency: "monthly", priority: 0.7 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
