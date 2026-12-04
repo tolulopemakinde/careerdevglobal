@@ -32,16 +32,15 @@ Queue records contain a profile ID and operational metadata only; contact data i
 
 ## Brevo attributes to create before enabling processing
 
-Create these custom attributes in Brevo (Settings → Contacts → Contact attributes). Use TEXT for text fields and BOOLEAN for boolean fields.
+The following attributes already exist in the connected Brevo account and are reused: CDG_USER_TYPE (CATEGORY with Client=1, Coach=2, Staff=3), CDG_ONBOARDING_STATUS (TEXT), CDG_APPLICATION_STATUS (TEXT), and standard FIRSTNAME, LASTNAME, SMS and CONTACT_TIMEZONE (TEXT).
+
+Create only these additional custom attributes in Brevo (Settings → Contacts → Contact attributes):
 
 | Attribute | Type |
 |---|---|
-| CDG_USER_TYPE | TEXT |
 | CDG_ACCOUNT_STATUS | TEXT |
 | CDG_MARKETING_CONSENT | BOOLEAN |
 | CDG_PILOT_CONSENT | BOOLEAN |
-| CDG_ONBOARDING_STATUS | TEXT |
-| CDG_APPLICATION_STATUS | TEXT |
 | CDG_COACH_VERIFIED | BOOLEAN |
 | CDG_COACH_APPROVED | BOOLEAN |
 | CDG_STAFF_ACTIVE | BOOLEAN |
@@ -49,7 +48,7 @@ Create these custom attributes in Brevo (Settings → Contacts → Contact attri
 | CDG_JOB_TITLE | TEXT |
 | CDG_EMAIL_NOTIFICATIONS | BOOLEAN |
 
-The function also uses Brevo's standard FIRSTNAME, LASTNAME and SMS attributes where values exist. Confirm SMS is available in the account before enabling phone synchronization; remove it from the payload if the account does not expose it.
+The worker sends the existing category's stored enum values (1, 2, 3), not its display labels. It uses the account's existing SMS and CONTACT_TIMEZONE text attributes where values exist.
 
 ## Environment requirements
 
