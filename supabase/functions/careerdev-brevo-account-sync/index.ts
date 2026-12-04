@@ -36,7 +36,7 @@ function isServiceRoleKey(apiKey: string) {
 }
 
 async function requireCaller(token: string, apiKey: string) {
-  if (isServiceRoleKey(apiKey)) return { service: true, userId: null as string | null };
+  if (isServiceRoleKey(apiKey)) return { service: true, userId: null as string | null, role: null as string | null };
   if (!token) throw new Error("AUTH_REQUIRED");
   const auth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -51,7 +51,7 @@ async function requireCaller(token: string, apiKey: string) {
   if (profileError || !profile || !["admin", "staff"].includes(profile.role) || profile.status !== "active") {
     throw new Error("ADMIN_REQUIRED");
   }
-  return { service: false, userId: data.user.id };
+  return { service: false, userId: data.user.id, role: profile.role as string };
 }
 
 async function brevoUpsert(email: string, attributes: Record<string, string | boolean>) {
@@ -148,8 +148,8 @@ Deno.serve(async (request: Request) => {
     if (mode === "dry_run") {
       if (caller.service) return json({ error: "Use process_queue for service calls." }, 400, origin);
       const requestedId = typeof body?.profileId === "string" ? body.profileId : caller.userId;
-      if (requestedId !== caller.userId && !(await admin.from("profiles").select("id").eq("id", requestedId).maybeSingle()).data) {
-        return json({ error: "Profile not found." }, 404, origin);
+      if (requestedId !== caller.userId && caller.role !== "admin") {
+        return json({ error: "Administrator access is required to preview another account." }, 403, origin);
       }
       const { data: profile, error } = await admin.from("profiles")
         .select("id,role,full_name,email,phone,country,timezone,status,created_at")
