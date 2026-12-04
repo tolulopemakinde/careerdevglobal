@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../../lib/supabase-browser';
+import { trackAnalyticsEvent } from '../../../lib/analytics';
 import { dateInTimeZone, formatDualTimeZoneRange } from '../../../lib/marketplace/booking-time.mjs';
 import './styles.css';
 
@@ -248,6 +249,7 @@ export default function CoachProfilePage() {
         await loadBooked();
         return;
       }
+      trackAnalyticsEvent('booking_request_submitted', { booking_type: bookingMode });
       try { window.sessionStorage.removeItem('careerdev_pending_booking'); } catch { /* no-op */ }
       setPendingLoginBooking(false);
       setMessage(`${bookingMode === 'coaching' ? 'Coaching session' : 'Service'} request sent successfully. Your coach will review the requested time.`);
