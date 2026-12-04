@@ -12,6 +12,7 @@ create table if not exists public.brevo_contact_sync_queue (
     check (status in ('pending','processing','synced','retry')),
   attempts integer not null default 0 check (attempts >= 0),
   available_at timestamptz not null default now(),
+  lease_expires_at timestamptz,
   last_error text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -20,6 +21,10 @@ create table if not exists public.brevo_contact_sync_queue (
 create index if not exists brevo_contact_sync_queue_ready_idx
   on public.brevo_contact_sync_queue (available_at, id)
   where status in ('pending','retry');
+
+create index if not exists brevo_contact_sync_queue_expired_lease_idx
+  on public.brevo_contact_sync_queue (lease_expires_at, id)
+  where status = 'processing';
 
 alter table public.brevo_contact_sync_queue enable row level security;
 revoke all on public.brevo_contact_sync_queue from anon, authenticated;
@@ -135,14 +140,15 @@ as $$
   with picked as (
     select id
     from public.brevo_contact_sync_queue
-    where status in ('pending','retry')
-      and available_at <= now()
+    where (status in ('pending','retry') and available_at <= now())
+       or (status = 'processing' and lease_expires_at <= now())
     order by available_at, id
     for update skip locked
     limit greatest(1, least(coalesce(p_limit, 20), 50))
   )
   update public.brevo_contact_sync_queue q
-  set status = 'processing', attempts = q.attempts + 1, updated_at = now()
+  set status = 'processing', attempts = q.attempts + 1,
+      lease_expires_at = now() + interval '15 minutes', updated_at = now()
   from picked
   where q.id = picked.id
   returning q.*;
@@ -157,6 +163,7 @@ as $$
 begin
   update public.brevo_contact_sync_queue
   set status = case when p_error is null then 'synced' else 'retry' end,
+      lease_expires_at = null,
       last_error = case when p_error is null then null else left(p_error, 1000) end,
       available_at = case when p_error is null then available_at
         else now() + make_interval(mins => least(60, greatest(2, attempts * 5))) end,
