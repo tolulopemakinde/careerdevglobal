@@ -89,7 +89,8 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
   const pilotConsent = pilotResult.data?.pilot_consent === true ||
     authUserResult.user?.user_metadata?.pilot_tester === true;
   const attributes: Record<string, string | boolean> = {
-    CDG_USER_TYPE: userType,
+    // CDG_USER_TYPE is an existing Brevo category attribute; send its stored enum value.
+    CDG_USER_TYPE: userType === "Client" ? "1" : userType === "Coach" ? "2" : "3",
     CDG_ACCOUNT_STATUS: profile.status,
     CDG_MARKETING_CONSENT: marketingConsent,
     CDG_PILOT_CONSENT: pilotConsent,
@@ -100,6 +101,7 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     if (parts.length) attributes.LASTNAME = parts.join(" ");
   }
   if (profile.phone) attributes.SMS = profile.phone;
+  if (profile.timezone) attributes.CONTACT_TIMEZONE = profile.timezone;
   if (clientResult.data) attributes.CDG_ONBOARDING_STATUS = clientResult.data.status;
   if (coachResult.data) {
     attributes.CDG_APPLICATION_STATUS = coachResult.data.application_status;
