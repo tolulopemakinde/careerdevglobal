@@ -17,7 +17,7 @@ Airtable remains the operational onboarding workspace. This integration does not
 - Account deletion does not automatically delete a Brevo contact. Handle deletion/privacy requests through the approved retention process.
 - The queue is not exposed to anon/authenticated roles. Only service_role can claim or finish jobs.
 - Processing jobs receive a 15-minute lease. If a worker is interrupted, an expired lease makes the job eligible for a later claim.
-- User-facing dry runs require an active Staff/Admin profile. Queue processing requires the exact server-side Supabase project service key in the `apikey` header; it is not sent as a Bearer JWT.
+- User-facing dry runs require an active Staff/Admin profile. Staff can preview only their own profile; an Admin may preview another profile by ID. Queue processing requires the exact server-side Supabase project service key in the `apikey` header; it is not sent as a Bearer JWT.
 
 ## Events queued
 
