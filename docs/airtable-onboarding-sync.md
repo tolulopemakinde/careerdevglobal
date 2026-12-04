@@ -24,8 +24,11 @@ The Edge Function validates the caller's Supabase access token, verifies the cal
 
 ## Important data boundaries
 
-- Client registration is recorded as `Registered`; the database currently creates client rows with status `active` and sets `onboarding_completed_at` at account creation. That database default is not treated as evidence that onboarding is complete.
-- Coach application status is mirrored separately from approved coach profile/marketplace activation. A submitted or approved application does not automatically mean the coach is activated.
+- Supabase identity and submitted application/profile facts are mirrored into Airtable. Airtable remains the operational workspace for onboarding progress and staff follow-up.
+- Client `Onboarding Status`, `Profile Complete`, and `Orientation Complete` are intentionally omitted from repeat sync updates. They are operational progress fields and must not be reset by registration/login events.
+- Coach `Credential Verification`, `Onboarding Video Sent`, `Marketplace Readiness`, and `Internal Review Notes` are intentionally omitted from repeat sync updates. Staff-owned review and follow-up decisions must be preserved.
+- Coach `Application Status` and `Professional Profile Complete` are mirrored from the current Supabase application record. A submitted or approved application does not automatically mean the coach is activated.
+- The sync must not mark an onboarding video as sent merely because the video is embedded in an email template; delivery tracking belongs in the Communications Log.
 - No passwords, authentication tokens, payment details, identity documents, or full application narrative are sent to Airtable.
 - Airtable failures are logged and do not roll back or block a successful CareerDev Global registration/application.
 - The function is JWT-protected. CORS allows the production domains and localhost development.
