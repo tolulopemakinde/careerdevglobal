@@ -8,7 +8,7 @@ It does not create contacts, add/remove list membership, change contact email/na
 
 ## Secrets
 
-Configure these as Supabase Edge Function secrets for the new function only:
+Configure these as Supabase Edge Function secrets:
 
 - `AIRTABLE_ACCESS_TOKEN`: restricted to the CareerDev Global Onboarding & Operations base; read-only access is sufficient for this function.
 - `BREVO_API_KEY`: Brevo API key with contact read/update access.
@@ -20,9 +20,12 @@ Never expose any of these values in browser code, logs, or repository files.
 
 The function validates the caller's Supabase session and requires an active `admin` profile. Staff, clients, and coaches are rejected.
 
-Request body:
-- `{"mode":"dry_run"}` (default): looks up contacts and reports which existing contacts would be updated. It performs no writes.
-- `{"mode":"apply"}`: updates only the CDG-prefixed attributes for matching existing contacts.
+Every request must include an explicit allowlist of 1–25 email addresses:
+
+- `{"mode":"dry_run","emails":["qa-coach@example.com"]}`: looks up only the listed Airtable identities and reports which existing Brevo contacts would be updated. It performs no writes.
+- `{"mode":"apply","emails":["qa-coach@example.com"]}`: updates only the CDG-prefixed attributes for the explicitly listed, matching existing Brevo contacts.
+
+There is deliberately no unfiltered full-base execution path. The same email allowlist is mandatory for both modes, so a QA run cannot silently expand to every client, coach, and staff contact. Emails requested but absent from Airtable are reported separately.
 
 JWT verification must remain enabled when deploying. Do not call `apply` until the administrator has reviewed the dry-run report and explicitly approved a controlled test.
 
@@ -60,9 +63,9 @@ These are operational rules to review before the first apply run. In particular,
 ## Controlled rollout
 
 1. Review the code and confirm eligibility policy.
-2. Configure the two secrets on the new function only.
-3. Deploy with JWT verification enabled (not performed by this branch).
-4. Run `dry_run` as the active administrator and review counts/results.
-5. Explicitly authorize a small QA-only `apply` run against the dedicated test contacts.
+2. Configure `AIRTABLE_ACCESS_TOKEN` and `BREVO_API_KEY` as Supabase Edge Function secrets; never put them in source code.
+3. Deploy with JWT verification enabled, then run `dry_run` with only the dedicated QA email allowlist.
+4. Review the exact contact matches and proposed attribute names.
+5. Explicitly authorize a QA-only `apply` run using the same narrow email allowlist.
 6. Verify the eight CDG attributes in Brevo.
 7. Keep both welcome workflows inactive. No emails are sent by this sync.
