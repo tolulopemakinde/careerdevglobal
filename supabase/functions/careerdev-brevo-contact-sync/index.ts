@@ -298,7 +298,7 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Active Administrator access is required." }, 403, origin);
   }
 
-  let body: { mode?: unknown };
+  let body: { mode?: unknown; emails?: unknown };
   try {
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 2_048) return json({ error: "Request too large." }, 413, origin);
@@ -310,6 +310,13 @@ Deno.serve(async (request: Request) => {
   if (mode !== "dry_run" && mode !== "apply") {
     return json({ error: "Mode must be dry_run or apply." }, 400, origin);
   }
+  if (!Array.isArray(body.emails) || body.emails.length < 1 || body.emails.length > 25) {
+    return json({ error: "Provide an explicit allowlist of 1 to 25 email addresses for this run." }, 400, origin);
+  }
+  const requestedEmails = [...new Set(body.emails.map(emailKey))];
+  if (requestedEmails.some((email) => !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+    return json({ error: "The email allowlist contains an invalid address." }, 400, origin);
+  }
 
   try {
     const [clients, coaches, staff, tasks, communications] = await Promise.all([
@@ -319,7 +326,11 @@ Deno.serve(async (request: Request) => {
       listAirtableRecords(airtableToken, TABLES.tasks, ["Status"]),
       listAirtableRecords(airtableToken, TABLES.communications, ["Audience", "Channel", "Template / Purpose", "Sent At", "Delivery Status", "Recipient Email"]),
     ]);
-    const plans = buildPlans(clients, coaches, staff, tasks, communications);
+    const allPlans = buildPlans(clients, coaches, staff, tasks, communications);
+    const requestedSet = new Set(requestedEmails);
+    const plans = allPlans.filter((plan) => requestedSet.has(plan.email));
+    const matchedAirtableEmails = new Set(plans.map((plan) => plan.email));
+    const notInAirtable = requestedEmails.filter((email) => !matchedAirtableEmails.has(email));
     const results: Array<{ email: string; userType: string; result: string; attributes?: string[] }> = [];
     for (const plan of plans) {
       const exists = await findBrevoContact(brevoApiKey, plan.email);
@@ -337,7 +348,9 @@ Deno.serve(async (request: Request) => {
     return json({
       ok: true,
       mode,
+      requested: requestedEmails.length,
       total: plans.length,
+      notInAirtable,
       matched: results.filter((item) => item.result !== "contact_not_found_no_creation").length,
       notFound: results.filter((item) => item.result === "contact_not_found_no_creation").length,
       updated: results.filter((item) => item.result === "updated").length,
