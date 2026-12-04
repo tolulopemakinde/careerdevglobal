@@ -119,6 +119,9 @@ export async function coachProfileMetadata(
   return {
     title,
     description,
+    // Only currently listed, bookable coaches are eligible for search indexing.
+    // Unavailable/stale profile URLs stay crawlable but are excluded from results.
+    robots: { index: Boolean(name), follow: true },
     alternates: { canonical: `${SITE_URL}/coach-profile/${encodeURIComponent(coachId)}` },
   };
 }
