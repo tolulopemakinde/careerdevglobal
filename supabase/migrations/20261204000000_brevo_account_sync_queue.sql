@@ -46,7 +46,7 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   perform private.enqueue_brevo_contact_sync(coalesce(new.id, old.id), 'profiles');
-  return coalesce(new, old);
+  return new;
 end;
 $$;
 
@@ -64,7 +64,7 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   perform private.enqueue_brevo_contact_sync(coalesce(new.applicant_user_id, old.applicant_user_id), 'coach_marketplace_applications');
-  return coalesce(new, old);
+  return new;
 end;
 $$;
 
@@ -100,6 +100,30 @@ create trigger queue_brevo_sync_coach_applications
 after insert or update of application_status, display_name, headline, bio, professional_title, credentials
 on public.coach_marketplace_applications for each row
 execute function private.queue_brevo_sync_from_applicant();
+
+
+create or replace function private.queue_brevo_sync_from_pilot_signup()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+declare
+  matched_profile_id uuid;
+begin
+  select p.id into matched_profile_id
+  from public.profiles p
+  where lower(p.email) = lower(coalesce(new.email, old.email))
+  limit 1;
+  if matched_profile_id is not null then
+    perform private.enqueue_brevo_contact_sync(matched_profile_id, 'pilot_signups');
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.queue_brevo_sync_from_pilot_signup() from public, anon, authenticated;
+drop trigger if exists queue_brevo_sync_pilot_signups on public.pilot_signups;
+create trigger queue_brevo_sync_pilot_signups
+after insert or update of email, pilot_consent
+on public.pilot_signups for each row
+execute function private.queue_brevo_sync_from_pilot_signup();
 
 -- Atomic queue claim prevents concurrent workers from processing the same contact.
 create or replace function public.claim_brevo_contact_sync_jobs(p_limit integer default 20)
