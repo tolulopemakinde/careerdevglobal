@@ -131,6 +131,14 @@ after insert or update of email, pilot_consent
 on public.pilot_signups for each row
 execute function private.queue_brevo_sync_from_pilot_signup();
 
+-- One-time initial backfill: enqueue every existing active account with an email.
+-- This is an attribute sync only; it does not infer marketing consent or add list membership.
+insert into public.brevo_contact_sync_queue (profile_id, event_source)
+select p.id, 'initial_active_profile_backfill'
+from public.profiles p
+where lower(coalesce(p.status, '')) = 'active'
+  and nullif(trim(p.email), '') is not null;
+
 -- Atomic queue claim prevents concurrent workers from processing the same contact.
 create or replace function public.claim_brevo_contact_sync_jobs(p_limit integer default 20)
 returns setof public.brevo_contact_sync_queue
