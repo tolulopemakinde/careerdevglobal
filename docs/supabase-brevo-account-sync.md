@@ -9,7 +9,7 @@ Airtable remains the operational onboarding workspace. This integration does not
 ## Safety boundaries
 
 - No email is sent by this integration.
-- No Brevo list membership is added or removed.
+- No Brevo list membership is added or removed. The current active welcome workflows are triggered by the Client Testers (list 4) and Coach Testers (list 5) lists; this sync deliberately does not add real users to tester lists. New website accounts will therefore sync as contacts but will not trigger those welcome workflows until dedicated production lists/triggers are approved and configured.
 - No Brevo blacklist, unsubscribe, or suppression field is changed.
 - Marketing consent is mirrored as an attribute only. It is never inferred from account creation, Terms acceptance, or transactional email preferences.
 - Pilot consent is read from the explicit `pilot_tester` Supabase Auth metadata or the existing `pilot_signups.pilot_consent` record.
