@@ -28,12 +28,6 @@ function dateOnly(value: string | null | undefined): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
 }
 
-function clientOnboardingStatus(): string {
-  // The current database trigger sets a client row to active at account creation.
-  // That is not proof that the onboarding journey is complete, so do not infer completion.
-  return "Registered";
-}
-
 function coachApplicationStatus(value: string | null | undefined): string {
   const status = (value ?? "").trim().toLowerCase();
   const map: Record<string, string> = {
