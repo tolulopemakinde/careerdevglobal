@@ -46,7 +46,7 @@ JWT verification must remain enabled when deploying. Do not call `apply` until t
 - Staff: never reminder-eligible.
 - Last reminder date is populated only from successful `Sent` / `Delivered` log records. Queued, failed, and bounced messages do not count.
 
-These are operational rules to review before the first apply run. In particular, the client and coach eligibility criteria should be confirmed against the final reminder policy.
+These are operational rules to review before the first apply run. In particular, the client and coach eligibility criteria should be confirmed against the final reminder policy. **A reminder cooldown is not implemented in this function.** The last-reminder date is exposed for downstream segmentation, but a future reminder workflow must enforce an agreed cooldown (for example, a minimum number of days since the last successful reminder) before sending. Do not treat `CDG_REMINDER_ELIGIBLE=true` alone as permission to send a message.
 
 ## Dependencies and behavior
 
