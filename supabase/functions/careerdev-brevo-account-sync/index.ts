@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const TRUSTED_PROJECT_KEY = Deno.env.get("TRUSTED_PROJECT_KEY") ?? "";
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const ALLOWED_ORIGINS = new Set([
   "https://careerdevglobal.com",
@@ -32,7 +32,7 @@ function bearerToken(request: Request) {
 }
 
 function isServiceRoleKey(apiKey: string) {
-  return Boolean(SUPABASE_SERVICE_ROLE_KEY && apiKey === SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(TRUSTED_PROJECT_KEY && apiKey === TRUSTED_PROJECT_KEY);
 }
 
 async function requireCaller(token: string, apiKey: string) {
@@ -43,7 +43,7 @@ async function requireCaller(token: string, apiKey: string) {
   });
   const { data, error } = await auth.auth.getUser(token);
   if (error || !data.user) throw new Error("INVALID_SESSION");
-  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  const admin = createClient(SUPABASE_URL, TRUSTED_PROJECT_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: profile, error: profileError } = await admin
@@ -131,7 +131,7 @@ Deno.serve(async (request: Request) => {
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY || !BREVO_API_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !TRUSTED_PROJECT_KEY || !BREVO_API_KEY) {
     return json({ error: "Account synchronization is not configured." }, 503, origin);
   }
 
@@ -139,7 +139,7 @@ Deno.serve(async (request: Request) => {
     const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "");
     const body = await request.json().catch(() => ({}));
     const mode = body?.mode === "dry_run" ? "dry_run" : "process_queue";
-    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    const admin = createClient(SUPABASE_URL, TRUSTED_PROJECT_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
