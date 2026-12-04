@@ -67,8 +67,8 @@ export function privatePageMetadata(title: string): Metadata {
     title: `${title} | CareerDev Global`,
     robots: {
       index: false,
-      follow: false,
-      googleBot: { index: false, follow: false, noimageindex: true },
+      follow: true,
+      googleBot: { index: false, follow: true, noimageindex: true },
     },
   };
 }
