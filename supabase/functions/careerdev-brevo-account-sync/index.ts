@@ -31,13 +31,13 @@ function bearerToken(request: Request) {
   return request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
 }
 
-function isServiceRoleToken(token: string) {
-  return Boolean(SUPABASE_SERVICE_ROLE_KEY && token === SUPABASE_SERVICE_ROLE_KEY);
+function isServiceRoleKey(apiKey: string) {
+  return Boolean(SUPABASE_SERVICE_ROLE_KEY && apiKey === SUPABASE_SERVICE_ROLE_KEY);
 }
 
-async function requireCaller(token: string) {
+async function requireCaller(token: string, apiKey: string) {
+  if (isServiceRoleKey(apiKey)) return { service: true, userId: null as string | null };
   if (!token) throw new Error("AUTH_REQUIRED");
-  if (isServiceRoleToken(token)) return { service: true, userId: null as string | null };
   const auth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -134,7 +134,7 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const caller = await requireCaller(bearerToken(request));
+    const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "");
     const body = await request.json().catch(() => ({}));
     const mode = body?.mode === "dry_run" ? "dry_run" : "process_queue";
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
