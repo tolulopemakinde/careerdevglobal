@@ -65,12 +65,12 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 
 1. Review and merge this pull request only after code and migration review.
 2. Apply the additive SQL migration to the production Supabase project.
-3. Deploy `careerdev-brevo-account-sync` with `verify_jwt = true`.
+3. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the Supabase service key only through the `apikey` header.
 4. Confirm all required Supabase secrets exist; do not print their values.
 5. Create the Brevo custom attributes listed above.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
 7. For a controlled apply, enqueue only the approved QA profile through a profile update or the controlled queue procedure, then invoke `mode: "process_queue"` from a trusted server context.
-8. Configure a one-minute Supabase Cron job to invoke the function with the service-role JWT held in Supabase Vault. Do not put the key in SQL source, GitHub, or a browser. Start with a low-volume QA window and inspect logs.
+8. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Start with a low-volume QA window and inspect logs.
 9. Verify contact attributes and suppression state in Brevo before enabling any email automation.
 
 ## Worker invocation
@@ -89,7 +89,7 @@ Request body for a trusted server-side worker:
 { "mode": "process_queue" }
 ```
 
-The worker processes at most 20 queued events per invocation and retries failures with backoff. Do not invoke this mode from browser code.
+The worker processes at most 20 queued events per invocation and retries failures with backoff. Do not invoke this mode from browser code. Send the Supabase service key in the `apikey` header; do not put it in `Authorization`.
 
 ## Rollback
 
@@ -98,3 +98,27 @@ The worker processes at most 20 queued events per invocation and retries failure
 - The queue and triggers can remain inert while the integration is reviewed.
 - Do not delete Brevo contacts or modify list membership as part of rollback.
 - The retired `/api/pilot-opt-in` endpoint returns HTTP 410; the signup page now records pilot preference in Supabase Auth metadata and no longer directly calls Brevo or sends a pilot welcome email.
+
+## Cron configuration (after deployment approval only)
+
+Follow the current [Supabase Scheduling Edge Functions guide](https://supabase.com/docs/guides/functions/schedule-functions). Store the project URL and service key in Vault using the Supabase Dashboard or SQL editor; never place the actual secret in a migration or saved query. Then schedule the worker:
+
+```sql
+select cron.schedule(
+  'careerdev-brevo-account-sync',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
+      || '/functions/v1/careerdev-brevo-account-sync',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'brevo_sync_service_key')
+    ),
+    body := '{"mode":"process_queue"}'::jsonb
+  );
+  $$
+);
+```
+
+Do not run this scheduling SQL until the function and migration have been reviewed, deployed, and QA-approved. Supabase notes that `pg_net` queues request headers temporarily; restrict database access accordingly.
