@@ -28,7 +28,7 @@ function dateOnly(value: string | null | undefined): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
 }
 
-function clientOnboardingStatus(_status: string | null | undefined): string {
+function clientOnboardingStatus(): string {
   // The current database trigger sets a client row to active at account creation.
   // That is not proof that the onboarding journey is complete, so do not infer completion.
   return "Registered";
@@ -49,8 +49,7 @@ function coachApplicationStatus(value: string | null | undefined): string {
 }
 
 async function upsertAirtable(token: string, tableId: string, fields: Record<string, unknown>) {
-  const url = new URL(`https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${tableId}`);
-  url.searchParams.set("performUpsert", JSON.stringify({ fieldsToMergeOn: ["Platform User ID"] }));
+  const url = `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${tableId}`;
   const response = await fetch(url, {
     method: "PATCH",
     headers: {
@@ -150,11 +149,12 @@ Deno.serve(async (request: Request) => {
         "Full Name": fullName,
         "Email": profile.email || user.email || "",
         "Registration Date": dateOnly(profile.created_at) || dateOnly(user.created_at),
-        "Onboarding Status": clientOnboardingStatus(client.status),
+        "Onboarding Status": clientOnboardingStatus(),
         "Profile Complete": false,
+        "Platform Sync Status": "Synced",
+        "Last Synced At": new Date().toISOString(),
         "Orientation Complete": false,
       };
-      if (profile.phone) fields["Phone"] = profile.phone;
       const synced = await upsertAirtable(airtableToken, AIRTABLE_CLIENTS_TABLE_ID, fields);
       return json({ ok: true, recordType, airtableRecordId: synced.id }, 200, origin);
     }
@@ -191,6 +191,8 @@ Deno.serve(async (request: Request) => {
       "Professional Profile Complete": profileComplete,
       "Onboarding Video Sent": false,
       "Marketplace Readiness": "Not Ready",
+      "Platform Sync Status": "Synced",
+      "Last Synced At": new Date().toISOString(),
     };
     if (application.professional_bio?.trim()) fields["Internal Review Notes"] = "Professional bio submitted with coach application; verify credentials and profile during admin review.";
     const synced = await upsertAirtable(airtableToken, AIRTABLE_COACHES_TABLE_ID, fields);
