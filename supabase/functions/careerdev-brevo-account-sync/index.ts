@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+// Dedicated Deno CI validation covers this Edge Function.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -28,7 +29,7 @@ function json(body: unknown, status = 200, origin?: string) {
 }
 
 function bearerToken(request: Request) {
-  return request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
+  return request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
 }
 
 function isServiceRoleKey(apiKey: string) {
@@ -89,14 +90,13 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
   const pilotConsent = pilotResult.data?.pilot_consent === true ||
     authUserResult.user?.user_metadata?.pilot_tester === true;
   const attributes: Record<string, string | boolean> = {
-    // CDG_USER_TYPE is an existing Brevo category attribute; send its stored enum value.
     CDG_USER_TYPE: userType === "Client" ? "1" : userType === "Coach" ? "2" : "3",
     CDG_ACCOUNT_STATUS: profile.status,
     CDG_MARKETING_CONSENT: marketingConsent,
     CDG_PILOT_CONSENT: pilotConsent,
   };
   if (profile.full_name) {
-    const parts = profile.full_name.trim().split(/\s+/);
+    const parts = profile.full_name.trim().split(/\\s+/);
     attributes.FIRSTNAME = parts.shift() ?? "";
     if (parts.length) attributes.LASTNAME = parts.join(" ");
   }
