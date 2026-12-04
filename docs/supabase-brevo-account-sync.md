@@ -16,7 +16,8 @@ Airtable remains the operational onboarding workspace. This integration does not
 - Existing Brevo contacts are updated; missing contacts are created with `updateEnabled: true`.
 - Account deletion does not automatically delete a Brevo contact. Handle deletion/privacy requests through the approved retention process.
 - The queue is not exposed to anon/authenticated roles. Only service_role can claim or finish jobs.
-- User-facing dry runs require an active Staff/Admin profile. Queue processing requires the server-side Supabase service-role JWT.
+- Processing jobs receive a 15-minute lease. If a worker is interrupted, an expired lease makes the job eligible for a later claim.
+- User-facing dry runs require an active Staff/Admin profile. Queue processing requires the exact server-side Supabase project service key in the `apikey` header; it is not sent as a Bearer JWT.
 
 ## Events queued
 
@@ -62,11 +63,11 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 
 ## Deployment sequence
 
-1. Review and merge this pull request only after code and migration review.
-2. Apply the additive SQL migration to the production Supabase project.
-3. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the Supabase service key only through the `apikey` header.
+1. Verify the nine additional Brevo attributes listed above exist with the specified types (confirmed in the connected account on 2026-12-04).
+2. Review and merge this pull request only after code and migration review.
+3. Apply the additive SQL migration to the production Supabase project.
 4. Confirm all required Supabase secrets exist; do not print their values.
-5. Create the Brevo custom attributes listed above.
+5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
 7. For a controlled apply, enqueue only the approved QA profile through a profile update or the controlled queue procedure, then invoke `mode: "process_queue"` from a trusted server context.
 8. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Start with a low-volume QA window and inspect logs.
