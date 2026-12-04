@@ -28,6 +28,7 @@ Airtable remains the operational onboarding workspace. This integration does not
 - `coach_marketplace_applications`: application status, display name, professional profile and credential changes.
 - `marketplace_notification_preferences`: email and marketing preference changes.
 - `pilot_signups`: explicit pilot consent changes, matched by email to a profile.
+- Initial backfill: the migration queues every existing profile whose account status is `active` and whose email is present. A read-only production count confirmed 10 such profiles on 2026-12-04. These 10 are included alongside future registrations and account changes.
 
 Queue records contain a profile ID and operational metadata only; contact data is read fresh at processing time.
 
@@ -69,9 +70,9 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 4. Confirm all required Supabase secrets exist; do not print their values.
 5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
-7. For a controlled apply, enqueue only the approved QA profile through a profile update or the controlled queue procedure, then invoke `mode: "process_queue"` from a trusted server context.
-8. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Start with a low-volume QA window and inspect logs.
-9. Verify contact attributes and suppression state in Brevo before enabling any email automation.
+7. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context to sync the 10 initially queued active profiles. The worker processes at most 20 jobs per invocation, so this initial batch fits in one invocation. Inspect the per-job result and verify contact attributes in Brevo; this operation does not send emails or alter list membership/consent.
+8. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Enable scheduled processing only after the initial batch has been checked.
+9. Verify contact attributes and suppression state in Brevo. Welcome emails remain controlled by their separate list-triggered automations.
 
 ## Worker invocation
 
