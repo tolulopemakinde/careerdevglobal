@@ -76,7 +76,9 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (error) {
         setError(error.message);
       } else {
-        trackAnalyticsEvent('sign_up', { account_type: accountType, method: 'email' });
+        if (data.user && (data.session || (data.user.identities?.length ?? 0) > 0)) {
+          trackAnalyticsEvent('sign_up', { account_type: accountType, method: 'email' });
+        }
         if (pilotOptIn && (accountType === 'client' || accountType === 'coach')) {
           try {
             const pilotResponse = await fetch('/api/pilot-opt-in', {
