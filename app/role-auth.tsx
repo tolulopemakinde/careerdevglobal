@@ -148,6 +148,12 @@ export default function RoleAuth({ mode, accountType }: Props) {
           setError('This account is not currently registered as a Coach. Complete the coach application and approval process first.');
         } else if (accountType === 'admin' && role !== 'admin' && role !== 'staff') {
           setError('This account does not yet have Staff/Admin permissions. Please have a platform administrator assign the appropriate role.');
+        } else if (accountType === 'coach' && role === 'coach') {
+          // Keep Airtable's operational coach record current for existing applicants too.
+          // The sync is idempotent and must not block a successful login.
+          await syncOnboarding('coach');
+          window.location.href = c.dashboard;
+          return;
         } else {
           window.location.href = c.dashboard;
           return;
