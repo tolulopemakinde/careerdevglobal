@@ -50,8 +50,8 @@ export default function Home() {
             <h1>Unleashing Your Potential.</h1>
             <p className="lead">Developing careers, leaders, and talents across borders through human expertise and AI-enabled career intelligence.</p>
             <div className="actions">
-              <a className="button primary" href="#services">Explore our services</a>
-              <a className="button secondary" href="/coach-matching">Find a coach</a>
+              <a className="button primary" href="#services" data-analytics-event="select_content" data-analytics-param-content_type="service_navigation">Explore our services</a>
+              <a className="button secondary" href="/coach-matching" data-analytics-event="select_content" data-analytics-param-content_type="coach_matching">Find a coach</a>
             </div>
             <div className="trust-row"><span>Human expertise</span><span>AI-enabled intelligence</span><span>Global opportunity</span></div>
           </div>
@@ -79,7 +79,7 @@ export default function Home() {
       <section className="section" id="about">
         <div className="container about-grid"><div className="motion-reveal"><p className="eyebrow">OUR APPROACH</p><h2>People first. Intelligence powered.</h2></div><div className="motion-reveal"><p>CareerDev Global combines experienced career and leadership professionals with an AI-enabled infrastructure designed to organise insight, research opportunities and support better decisions.</p><p className="small-note">AI assists with analysis, research and drafting. Human professionals remain responsible for high-impact recommendations and client-facing decisions.</p></div></div>
       </section>
-      <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com">Talk to CareerDev Global</a></div></section>
+      <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
     </main>
   );
 }
