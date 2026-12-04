@@ -1,0 +1,68 @@
+# CareerDev Global Airtable → Brevo contact attribute sync
+
+## Purpose and boundaries
+
+This is a separate, administrator-only Supabase Edge Function. It reads operational state from the CareerDev Global Airtable base and mirrors only the eight `CDG_` custom attributes to **existing** Brevo contacts matched by email.
+
+It does not create contacts, add/remove list membership, change contact email/name, change consent or blocklist state, send email, or activate/deactivate Brevo automations. It does not modify Airtable records. The existing `careerdev-airtable-onboarding-sync` function remains unchanged and continues to mirror platform identity/application facts into Airtable.
+
+## Secrets
+
+Configure these as Supabase Edge Function secrets for the new function only:
+
+- `AIRTABLE_ACCESS_TOKEN`: restricted to the CareerDev Global Onboarding & Operations base; read-only access is sufficient for this function.
+- `BREVO_API_KEY`: Brevo API key with contact read/update access.
+- Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY` (or publishable key), and `SUPABASE_SERVICE_ROLE_KEY` (or secret key).
+
+Never expose any of these values in browser code, logs, or repository files.
+
+## Authorization and execution
+
+The function validates the caller's Supabase session and requires an active `admin` profile. Staff, clients, and coaches are rejected.
+
+Request body:
+- `{"mode":"dry_run"}` (default): looks up contacts and reports which existing contacts would be updated. It performs no writes.
+- `{"mode":"apply"}`: updates only the CDG-prefixed attributes for matching existing contacts.
+
+JWT verification must remain enabled when deploying. Do not call `apply` until the administrator has reviewed the dry-run report and explicitly approved a controlled test.
+
+## Mapping
+
+| Brevo attribute | Airtable source |
+|---|---|
+| `CDG_USER_TYPE` | Clients, Coaches, or active Staff Directory record |
+| `CDG_PROFILE_COMPLETE` | Client `Profile Complete`; Coach `Professional Profile Complete`; active staff set true |
+| `CDG_ONBOARDING_STATUS` | Client `Onboarding Status`; coach `Application Status`; active staff = `Internal Staff` |
+| `CDG_APPLICATION_STATUS` | Coach `Application Status` |
+| `CDG_CREDENTIAL_STATUS` | Coach `Credential Verification` |
+| `CDG_OUTSTANDING_TASKS` | Linked tasks excluding `Completed` and `Cancelled` |
+| `CDG_REMINDER_ELIGIBLE` | Derived eligibility rules below |
+| `CDG_LAST_REMINDER_AT` | Latest successful `Brevo Email` / `Profile Reminder` record with `Sent` or `Delivered` status |
+
+## Eligibility rules encoded in this first implementation
+
+- Client: eligible when not marked `Inactive` and profile is incomplete, onboarding status is not `Onboarding Completed`, or outstanding onboarding tasks remain.
+- Coach: `Approved`, `Rejected`, and `Withdrawn` are excluded. Other coaches are eligible when profile is incomplete, credentials are not `Verified`, application is `Documentation Pending` or `Verification in Progress`, or outstanding tasks remain.
+- Staff: never reminder-eligible.
+- Last reminder date is populated only from successful `Sent` / `Delivered` log records. Queued, failed, and bounced messages do not count.
+
+These are operational rules to review before the first apply run. In particular, the client and coach eligibility criteria should be confirmed against the final reminder policy.
+
+## Dependencies and behavior
+
+- Airtable table IDs and field names are pinned to the inspected production base schema.
+- Airtable reads are paginated; a safety ceiling of 5,000 records prevents accidental unbounded runs.
+- Brevo contact lookup uses the documented GET contact endpoint; update uses PUT contact with an `attributes` object.
+- Missing Brevo contacts are reported and skipped; they are never created automatically.
+- Only the attributes included for a given user type are sent, preventing updates to unrelated contact properties.
+- No automatic schedule or Airtable/Brevo workflow is configured by this function.
+
+## Controlled rollout
+
+1. Review the code and confirm eligibility policy.
+2. Configure the two secrets on the new function only.
+3. Deploy with JWT verification enabled (not performed by this branch).
+4. Run `dry_run` as the active administrator and review counts/results.
+5. Explicitly authorize a small QA-only `apply` run against the dedicated test contacts.
+6. Verify the eight CDG attributes in Brevo.
+7. Keep both welcome workflows inactive. No emails are sent by this sync.
