@@ -84,7 +84,10 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
   const userType = profile.role === "admin" || profile.role === "staff" ? "Staff" :
     profile.role === "coach" ? "Coach" : "Client";
   const marketingConsent = preferenceResult.data?.marketing_enabled === true;
-  const pilotConsent = pilotResult.data?.pilot_consent === true;
+  const { data: authUserResult, error: authUserError } = await admin.auth.admin.getUserById(profile.id);
+  if (authUserError) throw new Error("Unable to read account consent metadata.");
+  const pilotConsent = pilotResult.data?.pilot_consent === true ||
+    authUserResult.user?.user_metadata?.pilot_tester === true;
   const attributes: Record<string, string | boolean> = {
     CDG_USER_TYPE: userType,
     CDG_ACCOUNT_STATUS: profile.status,
@@ -97,8 +100,6 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     if (parts.length) attributes.LASTNAME = parts.join(" ");
   }
   if (profile.phone) attributes.SMS = profile.phone;
-  if (profile.country) attributes.COUNTRY = profile.country;
-  if (profile.timezone) attributes.TIMEZONE = profile.timezone;
   if (clientResult.data) attributes.CDG_ONBOARDING_STATUS = clientResult.data.status;
   if (coachResult.data) {
     attributes.CDG_APPLICATION_STATUS = coachResult.data.application_status;
