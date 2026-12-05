@@ -1,12 +1,12 @@
 .reports-page{background:#f2f7ff;color:#102b55}
-.reports-hero{position:relative;overflow:hidden;padding:70px 0 64px;background:linear-gradient(115deg,#022055 0%,#073b91 52%,#1768c5 100%);color:#fff;border-bottom:1px solid rgba(255,255,255,.25)}
+.reports-hero{position:relative;overflow:hidden;padding:70px 0 64px;background:linear-gradient(105deg,rgba(2,32,85,.98) 0%,rgba(2,32,85,.92) 52%,rgba(2,32,85,.84) 100%),#022055;color:#fff;border-bottom:1px solid rgba(255,255,255,.25)}
 .reports-hero:before,.reports-hero:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.12);border-radius:50%;pointer-events:none}
 .reports-hero:before{width:520px;height:520px;right:-100px;top:-280px}
 .reports-hero:after{width:360px;height:360px;right:110px;bottom:-290px}
 .reports-hero-inner{position:relative;z-index:1}
 .reports-back-link{display:inline-flex;margin-bottom:26px;color:#dceaff;font-size:13px;font-weight:800}
 .reports-back-link:hover{color:#fff;text-decoration:underline}
-.reports-eyebrow,.reports-section-kicker{margin:0;color:#8fc5ff;font-size:11px;font-weight:900;letter-spacing:.17em}
+.reports-eyebrow,.reports-section-kicker{margin:0;color:#9ee0f9;font-size:11px;font-weight:900;letter-spacing:.17em}
 .reports-hero h1{max-width:none;margin:12px 0 14px;color:#fff;font-size:clamp(46px,7vw,76px);line-height:1;letter-spacing:-.045em}
 .reports-intro{max-width:680px;margin:0;color:#e1edff;font-size:18px;line-height:1.65}
 .reports-hero-accent{display:flex;gap:12px;align-items:center;margin-top:28px;color:#bcd9ff;font-size:10px;font-weight:900;letter-spacing:.16em}
