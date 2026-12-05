@@ -5,6 +5,7 @@ import { createSupabaseBrowserClient } from "../../lib/supabase-browser";
 import { downloadAgentReport, type ReportSource } from "../../lib/reports/report-text";
 import { ReportCopyActions } from "../components/agent-report-actions";
 import "../career-intelligence/styles.css";
+import "./reports.css";
 
 type Summary = {
   id: string; owner_name: string; source: ReportSource; title: string;
@@ -66,31 +67,46 @@ export default function ReportsPage() {
     setLoadingReport(false);
   }
 
-  return <main className="ci-page"><section className="ci-section"><div className="ci-container">
-    <a href="/agents">AI agents</a>
-    <h1>Reports</h1>
-    {!signedIn ? <p><a href="/account">Sign in to see your reports</a></p> : <>
-      <div aria-label="Report views" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <button type="button" className="ci-secondary" disabled={loadingReport} aria-pressed={mode === "mine"} onClick={() => { setPage(0); setMode("mine"); }}>My reports</button>
-        <button type="button" className="ci-secondary" disabled={loadingReport} aria-pressed={mode === "shared"} onClick={() => { setPage(0); setMode("shared"); }}>Shared with me</button>
+  return <main className="ci-page reports-page">
+    <section className="reports-hero">
+      <div className="ci-container reports-hero-inner">
+        <a className="reports-back-link" href="/agents">← AI agents</a>
+        <p className="reports-eyebrow">CAREERDEV GLOBAL · CAREER INTELLIGENCE</p>
+        <h1>Reports</h1>
+        <p className="reports-intro">Access your saved career intelligence reports and reports shared with you by your coach.</p>
+        <div className="reports-hero-accent" aria-hidden="true"><span>CAREER</span><span>INSIGHTS</span><span>·</span><span>PROGRESS</span></div>
       </div>
-      {loading ? <p role="status">Loading reports…</p> : !rows.length && !message ? <p>{mode === "mine" ? "Reports you save from an agent appear here." : "Reports shared with your coach account appear here."}</p> : (
-        <ul>{rows.slice(0, pageSize).map(row => <li key={row.id} style={{ margin: "12px 0" }}>
-          <button type="button" className="ci-secondary" disabled={loadingReport} onClick={() => void openReport(row)}>{row.title}</button>{" "}
-          {mode === "shared" && <span>From {row.owner_name}</span>}
-        </li>)}</ul>
-      )}
-      {(page > 0 || rows.length > pageSize) && <div style={{ display: "flex", gap: 10 }}>
-        <button type="button" className="ci-secondary" disabled={page === 0 || loading || loadingReport} onClick={() => setPage(page - 1)}>Previous</button>
-        <button type="button" className="ci-secondary" disabled={rows.length <= pageSize || loading || loadingReport} onClick={() => setPage(page + 1)}>Next</button>
-      </div>}
-      {message && <p role="status">{message}</p>}
-      {open && <article className="ci-card" style={{ marginTop: 20 }}>
-        <h2>{open.summary.title}</h2>
-        <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{open.body}</div>
-        {mode === "mine" ? <ReportCopyActions key={open.summary.id} report={{ source: open.summary.source, title: open.summary.title, body: open.body }} savedCopy={{ id: open.summary.id, shared_coach_id: open.summary.shared_coach_id }} /> :
-          <button type="button" className="ci-secondary" style={{ marginTop: 12 }} onClick={() => downloadAgentReport(open.summary.title, open.body)}>Download report</button>}
-      </article>}
-    </>}
-  </div></section></main>;
+    </section>
+    <section className="reports-content">
+      <div className="ci-container">
+        {!signedIn ? <div className="reports-panel"><p><a href="/account">Sign in to see your reports</a></p></div> : <>
+          <div className="reports-toolbar">
+            <div><p className="reports-section-kicker">YOUR REPORT LIBRARY</p><h2>Career reports</h2></div>
+            <div className="reports-tabs" aria-label="Report views">
+              <button type="button" className={mode === "mine" ? "is-active" : ""} disabled={loadingReport} aria-pressed={mode === "mine"} onClick={() => { setPage(0); setMode("mine"); }}>My reports</button>
+              <button type="button" className={mode === "shared" ? "is-active" : ""} disabled={loadingReport} aria-pressed={mode === "shared"} onClick={() => { setPage(0); setMode("shared"); }}>Shared with me</button>
+            </div>
+          </div>
+          {loading ? <div className="reports-panel"><p role="status">Loading reports…</p></div> : !rows.length && !message ? <div className="reports-panel reports-empty"><span aria-hidden="true">▤</span><h3>{mode === "mine" ? "No saved reports yet" : "No shared reports yet"}</h3><p>{mode === "mine" ? "Reports you save from an AI agent will appear here." : "Reports shared with your coach account will appear here."}</p></div> : (
+            <ul className="reports-list">{rows.slice(0, pageSize).map(row => <li key={row.id}>
+              <button type="button" className="reports-item-button" disabled={loadingReport} onClick={() => void openReport(row)}>
+                <span className="reports-item-icon" aria-hidden="true">▤</span><span className="reports-item-copy"><strong>{row.title}</strong>{mode === "shared" && <small>Shared by {row.owner_name}</small>}</span><span className="reports-item-arrow" aria-hidden="true">→</span>
+              </button>
+            </li>)}</ul>
+          )}
+          {(page > 0 || rows.length > pageSize) && <div className="reports-pagination">
+            <button type="button" disabled={page === 0 || loading || loadingReport} onClick={() => setPage(page - 1)}>Previous</button>
+            <button type="button" disabled={rows.length <= pageSize || loading || loadingReport} onClick={() => setPage(page + 1)}>Next</button>
+          </div>}
+          {message && <p className="reports-message" role="status">{message}</p>}
+          {open && <article className="reports-panel reports-open">
+            <div className="reports-open-heading"><p className="reports-section-kicker">{mode === "shared" ? "SHARED CAREER REPORT" : "SAVED CAREER REPORT"}</p><h2>{open.summary.title}</h2></div>
+            <div className="reports-body">{open.body}</div>
+            {mode === "mine" ? <ReportCopyActions key={open.summary.id} report={{ source: open.summary.source, title: open.summary.title, body: open.body }} savedCopy={{ id: open.summary.id, shared_coach_id: open.summary.shared_coach_id }} /> :
+              <button type="button" className="reports-download" onClick={() => downloadAgentReport(open.summary.title, open.body)}>Download report</button>}
+          </article>}
+        </>}
+      </div>
+    </section>
+  </main>;
 }
