@@ -318,7 +318,7 @@ DECLARE
         'x-careerdev-dispatcher-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'careerdev_email_dispatcher_secret')
       ),
       body := jsonb_build_object('source', 'supabase-cron', 'scheduled_at', now()),
-      timeout_milliseconds := 10000
+      timeout_milliseconds := 120000
     ) as request_id;
   $cron$;
 BEGIN
