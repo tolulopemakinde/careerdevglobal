@@ -185,6 +185,15 @@ BEGIN
   SET status = 'failed',
       processing_token = NULL,
       processing_started_at = NULL,
+      last_error = 'Email retry window expired; manual review is required to avoid duplicate delivery.'
+  WHERE q.status IN ('queued','processing')
+    AND q.attempts > 0
+    AND q.last_attempt_at < now() - interval '25 minutes';
+
+  UPDATE public.email_notification_queue q
+  SET status = 'failed',
+      processing_token = NULL,
+      processing_started_at = NULL,
       last_error = COALESCE(q.last_error, 'Maximum email delivery attempts exceeded.')
   WHERE q.status = 'processing'
     AND q.processing_started_at < now() - make_interval(secs => GREATEST(p_stale_after_seconds, 60))
@@ -196,6 +205,7 @@ BEGIN
     FROM public.email_notification_queue q
     WHERE q.scheduled_for <= now()
       AND q.attempts < 3
+      AND (q.attempts = 0 OR q.last_attempt_at >= now() - interval '25 minutes')
       AND (
         q.status = 'queued'
         OR (
