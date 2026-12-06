@@ -5,7 +5,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ??
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const TRUSTED_PROJECT_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? ""; // Store credentials only in the target Supabase Edge Function secret store.
+const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? ""; // Keep credentials exclusively in the Supabase Edge Function secret store.
 const ALLOWED_ORIGINS = new Set([
   "https://careerdevglobal.com",
   "https://www.careerdevglobal.com",
