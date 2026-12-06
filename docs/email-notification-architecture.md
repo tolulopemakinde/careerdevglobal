@@ -40,8 +40,8 @@ The sender function must not override a saved template's sender or subject. When
 | Booking under review / confirmed / awaiting payment / cancelled / completed / refunded / disputed | Relevant Client / Coach | 4 / 5 / 6 | marketplace_booking_requests trigger |
 | Session reminders (24h, 1h, start) | Client and Coach | 4 | Confirmed booking schedule |
 | Payment funded / failed / refunded | Client; Coach for funded | 3 / 4 | marketplace_transactions trigger |
-| Payout paid / failed | Coach; Admin / Staff for failure | 4 | marketplace_payouts trigger |
-| New verified Client / Coach registration | Active Admin / Staff | 4 | profiles insert trigger |
+| Payout paid / failed / reversed | Coach; Admin / Staff for failure or reversal | 4 | marketplace_payouts trigger |
+| New verified Client registration | Active Admin / Staff | 4 | profiles insert trigger (Coach applications have their own Admin alert) |
 | Account deactivated / reactivated | Account owner | 4 | admin-manage-user after Auth operation succeeds |
 
 In-app marketplace notifications are preserved as a separate channel. The email triggers do not create duplicate in-app rows.
