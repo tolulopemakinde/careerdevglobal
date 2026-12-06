@@ -35,7 +35,7 @@ The sender function must not override a saved template's sender or subject. When
 | Service feedback follow-up | Client | 6 | orders completion + 24 hours |
 | Coach application submitted / under review / approved / rejected / withdrawn | Coach applicant | 4 | coach_marketplace_applications trigger |
 | New coach application | Active Admin / Staff | 4 | coach_marketplace_applications trigger |
-| Coach marketplace activated / paused / suspended / archived | Coach | 4 | coach_marketplace_profiles trigger |
+| Coach marketplace pending activation / activated / inactive / paused / suspended / archived | Coach | 4 | coach_marketplace_profiles trigger |
 | Booking requested | Client and Coach | 2 / 4 | marketplace_booking_requests trigger |
 | Booking under review / confirmed / awaiting payment / cancelled / completed / refunded / disputed | Relevant Client / Coach | 4 / 5 / 6 | marketplace_booking_requests trigger |
 | Session reminders (24h, 1h, start) | Client and Coach | 4 | Confirmed booking schedule |
