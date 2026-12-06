@@ -68,6 +68,35 @@ async function brevoUpsert(email: string, attributes: Record<string, string | bo
   }
 }
 
+async function brevoAccountCreatedEvent(job: {
+  email: string;
+  event_name: string;
+  account_type: string;
+  account_created_at: string;
+}) {
+  const response = await fetch("https://api.brevo.com/v3/events", {
+    method: "POST",
+    headers: {
+      "api-key": BREVO_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      event_name: job.event_name,
+      identifiers: { email_id: job.email },
+      event_properties: {
+        account_type: job.account_type,
+        account_created_at: job.account_created_at,
+        source: "careerdev_global",
+      },
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    throw new Error(`Brevo Events API returned HTTP ${response.status}; delivery requires reconciliation.`);
+  }
+}
+
 async function buildAttributes(admin: ReturnType<typeof createClient>, profile: Profile) {
   const email = (profile.email ?? "").trim().toLowerCase();
   const [clientResult, coachResult, staffResult, preferenceResult, pilotResult] = await Promise.all([
@@ -196,7 +225,44 @@ Deno.serve(async (request: Request) => {
         results.push({ id: job.id, status: "retry_scheduled" });
       }
     }
-    return json({ ok: true, processed: results.length, results, emailsSent: 0, listMembershipManaged: true }, 200, origin);
+    // Account-created events use a separate queue and never arise from contact-sync
+    // backfills or consent changes. Ambiguous outcomes go to manual review rather
+    // than automatic retry, because Brevo's Events API has no idempotency key.
+    const { data: accountEventJobs, error: accountEventClaimError } = await admin.rpc(
+      "claim_brevo_account_event_jobs",
+      { p_limit: 20 },
+    );
+    if (accountEventClaimError) throw new Error("Unable to claim verified account events.");
+    const accountEventResults: Array<{ id: number; status: string }> = [];
+    for (const job of accountEventJobs ?? []) {
+      try {
+        await brevoAccountCreatedEvent(job);
+        const { error: finishError } = await admin.rpc("finish_brevo_account_event_job", {
+          p_id: job.id,
+          p_status: "sent",
+          p_error: null,
+        });
+        if (finishError) throw new Error("Event was accepted by Brevo but queue completion could not be recorded.");
+        accountEventResults.push({ id: job.id, status: "sent_to_brevo" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown event-delivery outcome.";
+        await admin.rpc("finish_brevo_account_event_job", {
+          p_id: job.id,
+          p_status: "review",
+          p_error: message,
+        });
+        accountEventResults.push({ id: job.id, status: "manual_review" });
+      }
+    }
+    return json({
+      ok: true,
+      processed: results.length,
+      results,
+      accountEventsProcessed: accountEventResults.length,
+      accountEventResults,
+      emailsSent: 0,
+      listMembershipManaged: true,
+    }, 200, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected error.";
     const status = message === "AUTH_REQUIRED" || message === "INVALID_SESSION" ? 401 :
