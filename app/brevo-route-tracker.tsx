@@ -6,7 +6,10 @@ import { createSupabaseBrowserClient } from '../lib/supabase-browser';
 
 declare global {
   interface Window {
-    Brevo?: unknown[][];
+    Brevo?: Array<unknown> & {
+      identify?: (payload: { identifiers: { email_id: string } }) => void;
+      page?: (name: string, properties: { ma_path: string; ma_url: string; ma_title: string }) => void;
+    };
   }
 }
 
@@ -39,14 +42,13 @@ export default function BrevoRouteTracker() {
       // Queue the call even if GTM has not loaded the SDK yet. The Brevo
       // loader processes queued commands after initialization.
       window.Brevo = window.Brevo || [];
-      window.Brevo.push([
-        'identify',
-        {
+      window.Brevo.push(() => {
+        window.Brevo?.identify?.({
           identifiers: {
             email_id: email,
           },
-        },
-      ]);
+        });
+      });
     };
 
     supabase.auth.getSession().then(({ data }) => {
@@ -91,15 +93,13 @@ export default function BrevoRouteTracker() {
       .replace(/\/\d{5,}(?=\/|$)/g, '/:id');
 
     window.Brevo = window.Brevo || [];
-    window.Brevo.push([
-      'page',
-      safePath,
-      {
+    window.Brevo.push(() => {
+      window.Brevo?.page?.(safePath, {
         ma_path: safePath,
         ma_url: window.location.origin + safePath,
         ma_title: document.title,
-      },
-    ]);
+      });
+    });
   }, [pathname]);
 
   return null;
