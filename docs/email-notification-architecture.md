@@ -51,6 +51,8 @@ In-app marketplace notifications are preserved as a separate channel. The email 
 - A single email_notification_queue outbox is the source of truth for transactional platform email.
 - dedupe_key prevents the same event/recipient from being queued more than once.
 - A per-job UUID idempotency key is sent to Brevo and reused on retries.
+- The scheduled dispatcher keeps the existing gateway JWT but also checks a separate random secret stored in Supabase Vault; the public anon key alone cannot trigger email sends.
+- Each five-minute run claims a bounded batch of four jobs to fit the cron request timeout.
 - FOR UPDATE SKIP LOCKED atomically claims jobs so overlapping five-minute dispatcher runs cannot claim the same row.
 - Jobs have a bounded three-attempt retry policy and move to failed for manual review after the retry limit.
 - The sender only accepts a claimed job ID plus its processing token; it no longer accepts arbitrary recipient addresses from callers.
