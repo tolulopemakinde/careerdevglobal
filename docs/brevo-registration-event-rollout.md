@@ -43,6 +43,19 @@ The existing active list-trigger workflows (IDs 1 and 2) and their templates rem
 6. Create and validate the two Brevo automation drafts using the existing templates.
 7. Review the drafts, then explicitly approve activation separately.
 
+## Brevo Tracker (separate from registration Events API)
+
+The production root layout loads Google Tag Manager, and the existing `BrevoRouteTracker` component queues the documented `identify` command for signed-in users and `page` commands for client-side route changes. The tracker itself remains installed by the existing GTM Custom HTML tag; do not install a second copy in application code.
+
+The user's earlier GTM check showed the Brevo tag under **Tags Fired**, but Brevo's own tracker verification previously failed. After the site deployment:
+1. In Brevo, open **Settings → Automations → Brevo tracker** and confirm **Identify and track visitors** is enabled and a cookie mode is selected.
+2. In GTM, confirm the Brevo Custom HTML tag uses the account-provided SDK loader/client key and an **All Pages** trigger, then confirm the published container version is live.
+3. Open the production website in a clean browser session, accept the site's applicable cookie choice, visit multiple pages, then sign in to associate the visitor.
+4. In browser DevTools, confirm `https://cdn.brevo.com/js/sdk-loader.js` loads and tracker requests complete without CSP, consent, ad-blocker, or network errors.
+5. Return to Brevo and click **Verify**. Do not duplicate the tag if the tracker request is already reaching Brevo.
+
+Tracker page views and visitor identification are independent from the server-side account-created Events API. The Events API is the authoritative registration trigger and does not depend on tracker cookies.
+
 ## Rollback
 
 - Revert the Next.js changes to stop invoking the new function.
