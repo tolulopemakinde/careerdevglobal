@@ -9,9 +9,11 @@ Airtable remains the operational onboarding workspace. This integration does not
 ## Safety boundaries
 
 - No email is sent by this integration.
-- No Brevo list membership is added or removed. The current active welcome workflows are triggered by the Client Testers (list 4) and Coach Testers (list 5) lists; this sync deliberately does not add real users to tester lists. New website accounts will therefore sync as contacts but will not trigger those welcome workflows until dedicated production lists/triggers are approved and configured.
+- Consent-controlled Brevo list membership is managed by this sync using the existing list IDs only: Client list 4 (to be renamed CareerDev Client) and Coach list 5 (to be renamed CareerDev Coach). No duplicate lists are created.
+- Only an explicit `email_follow_up_consent === true` in Supabase Auth user metadata enrols an active Client in list 4 or an active Coach in list 5. A missing/false consent removes the contact from both role lists. Role changes also remove the obsolete role-list membership.
+- The user can grant or withdraw consent at signup or in their Client/Coach profile settings. Consent withdrawal is queued for Brevo removal. This integration never sends an email.
 - No Brevo blacklist, unsubscribe, or suppression field is changed.
-- Marketing consent is mirrored as an attribute only. It is never inferred from account creation, Terms acceptance, or transactional email preferences.
+- General follow-up email consent is explicit and distinct from pilot participation, Terms acceptance, and transactional email preferences. The optional signup checkbox is unchecked by default. Existing users are not opted in by backfill.
 - Pilot consent is read from the explicit `pilot_tester` Supabase Auth metadata or the existing `pilot_signups.pilot_consent` record.
 - Existing Brevo contacts are updated; missing contacts are created with `updateEnabled: true`.
 - Account deletion does not automatically delete a Brevo contact. Handle deletion/privacy requests through the approved retention process.
@@ -35,7 +37,8 @@ Production currently has an active v2 Edge Function named `careerdev-brevo-conta
 - `coaches`: coach marketplace record changes.
 - `staff`: staff activation and staff record changes.
 - `coach_marketplace_applications`: application status, display name, professional profile and credential changes.
-- `marketplace_notification_preferences`: email and marketing preference changes.
+- `marketplace_notification_preferences`: transactional email preference changes (these do not grant follow-up consent).
+- Explicit follow-up consent changes: the authenticated Edge Function updates Supabase Auth user metadata and queues a contact sync. The worker then updates list 4 or 5, or unlinks both on withdrawal.
 - `pilot_signups`: explicit pilot consent changes, matched by email to a profile.
 - Initial backfill: the migration queues every existing profile whose account status is `active` and whose email is present. A read-only production count confirmed 10 such profiles on 2026-12-04. These 10 are included alongside future registrations and account changes.
 
@@ -59,7 +62,7 @@ Create only these additional custom attributes in Brevo (Settings â†’ Contacts â
 | CDG_JOB_TITLE | TEXT |
 | CDG_EMAIL_NOTIFICATIONS | BOOLEAN |
 
-The worker sends the existing category's stored enum values (1, 2, 3), not its display labels. It uses the account's existing SMS and CONTACT_TIMEZONE text attributes where values exist.
+The worker sends the existing category's stored enum values (1, 2, 3), not its display labels. It uses the account's existing SMS and CONTACT_TIMEZONE text attributes where values exist. `CDG_MARKETING_CONSENT` mirrors only the explicit general follow-up consent. Pilot consent remains a separate attribute.
 
 ## Environment requirements
 
@@ -79,7 +82,7 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 4. Confirm all required Supabase secrets exist; do not print their values.
 5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
-7. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context to sync the 10 initially queued active profiles. The worker processes at most 20 jobs per invocation, so this initial batch fits in one invocation. Inspect the per-job result and verify contact attributes in Brevo; this operation does not send emails or alter list membership/consent.
+7. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context to sync the initially queued active profiles. The worker processes at most 20 jobs per invocation. Only explicitly consented active Clients/Coaches are added to their role list; all other contacts are excluded from both lists. Inspect the per-job result and verify contact attributes and list membership in Brevo. No emails are sent.
 8. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Enable scheduled processing only after the initial batch has been checked.
 9. Verify contact attributes and suppression state in Brevo. Welcome emails remain controlled by their separate list-triggered automations.
 
@@ -91,7 +94,15 @@ Request body for an authenticated Staff/Admin dry run:
 { "mode": "dry_run" }
 ```
 
-The dry run is preview-only. It returns the proposed attributes for the signed-in Staff/Admin profile. It does not query Brevo or write data.
+The dry run is preview-only. It returns the proposed attributes and role-list actions for the signed-in Staff/Admin profile. It does not query Brevo or write data.
+
+Request body for a signed-in Client or Coach changing their own follow-up consent:
+
+```json
+{ "mode": "update_consent", "consent": true }
+```
+
+Use `false` to withdraw consent. The handler updates only the caller's own Auth metadata and enqueues the corresponding sync; it does not send email.
 
 Request body for a trusted server-side worker:
 
@@ -106,8 +117,8 @@ The worker processes at most 20 queued events per invocation and retries failure
 - Stop the scheduled worker first.
 - Disable or undeploy `careerdev-brevo-account-sync`.
 - The queue and triggers can remain inert while the integration is reviewed.
-- Do not delete Brevo contacts or modify list membership as part of rollback.
-- The retired `/api/pilot-opt-in` endpoint returns HTTP 410; the signup page now records pilot preference in Supabase Auth metadata and no longer directly calls Brevo or sends a pilot welcome email.
+- Do not delete Brevo contacts as part of rollback. Existing role-list membership is controlled by explicit consent; do not manually add contacts without that consent.
+- The retired `/api/pilot-opt-in` endpoint returns HTTP 410. Pilot participation remains a separate signup choice and is not used to infer follow-up email consent.
 
 ## Cron configuration (after deployment approval only)
 
