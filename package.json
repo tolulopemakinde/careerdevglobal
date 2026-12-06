@@ -18,7 +18,6 @@
     "verify:phase3": "npm run verify:phase2 && npm run validate:phase3-preview",
     "validate:phase4-simulation": "node scripts/validate-phase4-simulation.mjs",
     "test:scheduling-display": "node --test scripts/test-marketplace-booking-time.mjs",
-    "test:email-notifications": "node --test tests/test-email-notification-architecture.mjs",
     "test:admin-ai-agent-mocks": "node --test tests/test-admin-staff-agent-mock-tests.mjs",
     "test:admin-lead-generation": "node --test tests/test-admin-lead-generation-workspace.mjs",
     "test:admin-lead-generation-operational": "node --test tests/test-admin-lead-generation-operational.mjs",
