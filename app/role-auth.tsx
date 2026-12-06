@@ -24,6 +24,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [pilotOptIn, setPilotOptIn] = useState(false);
+  const [emailFollowUpConsent, setEmailFollowUpConsent] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -67,6 +68,9 @@ export default function RoleAuth({ mode, accountType }: Props) {
             phone: phone.trim(),
             whatsapp_phone: phone.trim(),
             pilot_tester: pilotOptIn,
+            email_follow_up_consent: emailFollowUpConsent,
+            email_follow_up_consent_at: emailFollowUpConsent ? new Date().toISOString() : null,
+            email_follow_up_consent_source: emailFollowUpConsent ? 'signup' : null,
             terms_accepted: termsAccepted,
             terms_accepted_at: termsAccepted ? new Date().toISOString() : null,
           }
@@ -79,26 +83,6 @@ export default function RoleAuth({ mode, accountType }: Props) {
         if (data.user && (data.session || (data.user.identities?.length ?? 0) > 0)) {
           trackAnalyticsEvent('sign_up', { account_type: accountType, method: 'email' });
         }
-        if (pilotOptIn && (accountType === 'client' || accountType === 'coach')) {
-          try {
-            const pilotResponse = await fetch('/api/pilot-opt-in', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                firstName: firstName.trim(),
-                lastName: lastName.trim(),
-                phone: phone.trim(),
-                role: accountType,
-              }),
-            });
-            const pilotPayload = await pilotResponse.json().catch(() => ({}));
-            if (!pilotResponse.ok) console.error('Pilot list sync failed:', pilotPayload);
-          } catch (pilotError) {
-            console.error('Pilot list sync request failed:', pilotError);
-          }
-        }
-
         if (data.session) {
           if (accountType === 'client') await syncOnboarding('client');
           window.location.href = c.dashboard;
@@ -211,6 +195,12 @@ export default function RoleAuth({ mode, accountType }: Props) {
 
         {mode === 'signup' && (accountType === 'client' || accountType === 'coach') && (
           <div className="cdg-auth-consents" aria-label="Registration consents">
+            <div className="cdg-auth-consent-wrap">
+              <label className="cdg-auth-checkbox">
+                <input type="checkbox" checked={emailFollowUpConsent} onChange={e=>setEmailFollowUpConsent(e.target.checked)} />
+                <span>I agree to receive occasional CareerDev Global follow-up emails about career development resources, platform updates, services and opportunities. This is optional and I can unsubscribe or change this preference in my account settings at any time.</span>
+              </label>
+            </div>
             <div className="cdg-auth-consent-wrap">
               <label className="cdg-auth-checkbox">
                 <input type="checkbox" checked={pilotOptIn} onChange={e=>setPilotOptIn(e.target.checked)} />
