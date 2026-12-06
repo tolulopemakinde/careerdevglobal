@@ -269,7 +269,69 @@ REVOKE ALL ON FUNCTION public.claim_careerdev_email_jobs(integer,integer) FROM P
 REVOKE ALL ON FUNCTION public.complete_careerdev_email_job(uuid,uuid,boolean,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.enqueue_careerdev_email(text,text,text,jsonb,bigint,text,text,text,uuid,uuid,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_careerdev_email_jobs(integer,integer) TO service_role;
+
 GRANT EXECUTE ON FUNCTION public.complete_careerdev_email_job(uuid,uuid,boolean,text,text) TO service_role;
+
+-- The existing cron bearer is an anon JWT, so protect dispatch with a separate Vault-only secret.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM vault.secrets WHERE name = 'careerdev_email_dispatcher_secret'
+  ) THEN
+    PERFORM vault.create_secret(
+      replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+      'careerdev_email_dispatcher_secret',
+      'Private bearer token used only by the scheduled CareerDev Global email dispatcher'
+    );
+  END IF;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.verify_careerdev_email_dispatcher_secret(p_secret text)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT p_secret IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM vault.decrypted_secrets
+    WHERE name = 'careerdev_email_dispatcher_secret'
+      AND decrypted_secret = p_secret
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.verify_careerdev_email_dispatcher_secret(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_careerdev_email_dispatcher_secret(text) TO service_role;
+
+-- Preserve the existing five-minute job and its gateway JWT, while adding the private dispatcher header.
+DO $
+DECLARE
+  v_job_id bigint;
+  v_command text := $cron$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'careerdev_project_url') || '/functions/v1/careerdev-email-dispatcher',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'careerdev_dispatcher_api_key'),
+        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'careerdev_dispatcher_api_key'),
+        'x-careerdev-dispatcher-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'careerdev_email_dispatcher_secret')
+      ),
+      body := jsonb_build_object('source', 'supabase-cron', 'scheduled_at', now()),
+      timeout_milliseconds := 10000
+    ) as request_id;
+  $cron$;
+BEGIN
+  SELECT jobid INTO v_job_id
+  FROM cron.job
+  WHERE jobname = 'careerdev-email-dispatcher-every-5-minutes'
+  LIMIT 1;
+
+  IF v_job_id IS NOT NULL THEN
+    PERFORM cron.alter_job(v_job_id, command := v_command);
+  END IF;
+END;
+$;
 
 -- Keep the legacy service-order email events, but route them through the same branded queue.
 CREATE OR REPLACE FUNCTION public.queue_careerdev_order_email()
