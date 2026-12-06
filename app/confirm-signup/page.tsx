@@ -22,7 +22,7 @@ function getTrustedConfirmationUrl(rawUrl: string, appOrigin: string): URL | nul
     if (!redirectToValue) return null;
 
     const redirectTo = new URL(redirectToValue);
-    if (redirectTo.origin !== appOrigin || redirectTo.pathname !== '/auth/callback') return null;
+    if (redirectTo.origin !== appOrigin || redirectTo.pathname !== '/confirm-signup') return null;
 
     return url;
   } catch {
@@ -35,10 +35,12 @@ export default function ConfirmSignupPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [hasConfirmationUrl, setHasConfirmationUrl] = useState(false);
+  const [hasCode, setHasCode] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setHasConfirmationUrl(params.has('confirmation_url'));
+    setHasCode(params.has('code'));
   }, []);
 
   async function confirmEmail() {
@@ -47,6 +49,18 @@ export default function ConfirmSignupPage() {
 
     const params = new URLSearchParams(window.location.search);
     const rawConfirmationUrl = params.get('confirmation_url');
+    const code = params.get('code');
+
+    // Supabase returns here with a PKCE code after the user explicitly opens
+    // the verification URL. Hand off to the callback only after this button click.
+    if (code) {
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      callbackUrl.searchParams.set('code', code);
+      const account = params.get('account');
+      if (account) callbackUrl.searchParams.set('account', account);
+      window.location.assign(callbackUrl.toString());
+      return;
+    }
 
     if (rawConfirmationUrl) {
       const trustedUrl = getTrustedConfirmationUrl(rawConfirmationUrl, window.location.origin);
@@ -161,7 +175,7 @@ export default function ConfirmSignupPage() {
           disabled={busy}
           style={{marginTop:18,padding:'13px 22px',border:0,borderRadius:10,background:'#0879ad',color:'#fff',fontWeight:800,cursor:busy?'wait':'pointer'}}
         >
-          {busy ? (hasConfirmationUrl ? 'Opening secure verification…' : 'Confirming email…') : 'Continue to Verify Email'}
+          {busy ? (hasConfirmationUrl ? 'Opening secure verification…' : 'Confirming email…') : (hasCode ? 'Complete Account Verification' : 'Continue to Verify Email')}
         </button>
         {error && <p role="alert" style={{marginTop:18,color:'#a33b3b'}}>{error}</p>}
       </section>
