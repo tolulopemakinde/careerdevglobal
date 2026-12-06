@@ -289,6 +289,7 @@ Deno.serve(async (request: Request) => {
         });
         accountEventResults.push({ id: job.id, status: "manual_review" });
       }
+      }
     }
     return json({
       ok: true,
@@ -305,6 +306,6 @@ Deno.serve(async (request: Request) => {
     const status = message === "AUTH_REQUIRED" || message === "INVALID_SESSION" ? 401 :
       message === "ADMIN_REQUIRED" || message === "EMAIL_CONSENT_ROLE_REQUIRED" ? 403 : 500;
     return json({ error: status === 401 ? "Valid authentication is required." :
-      status === 403 ? (message === "EMAIL_CONSENT_ROLE_REQUIRED" ? "An active Client or Coach account is required." : "Active staff or administrator access is required.") : "Contact synchronization failed." }, status, origin);
+      status === 403 ? (message === "EMAIL_CONSENT_ROLE_REQUIRED" ? "An active Client or Coach account is required." : "Active staff or administrator access is required.") : "Account synchronization failed." }, status, origin);
   }
 });
