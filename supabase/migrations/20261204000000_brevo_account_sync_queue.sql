@@ -1,6 +1,7 @@
 -- CareerDev Global: durable Supabase -> Brevo contact sync queue.
--- This migration is intentionally additive. It does not send email, alter list membership,
--- change consent, or delete contacts from Brevo.
+-- This migration is intentionally additive. It does not send email, grant consent,
+-- or delete contacts from Brevo. The worker uses explicit Auth metadata consent to
+-- manage existing Client (list 4) and Coach (list 5) memberships.
 
 create schema if not exists private;
 
@@ -132,7 +133,8 @@ on public.pilot_signups for each row
 execute function private.queue_brevo_sync_from_pilot_signup();
 
 -- One-time initial backfill: enqueue every existing active account with an email.
--- This is an attribute sync only; it does not infer marketing consent or add list membership.
+-- This does not infer follow-up consent. The worker enrols only accounts whose explicit
+-- email_follow_up_consent Auth metadata is true; all other accounts remain off both lists.
 insert into public.brevo_contact_sync_queue (profile_id, event_source)
 select p.id, 'initial_active_profile_backfill'
 from public.profiles p
