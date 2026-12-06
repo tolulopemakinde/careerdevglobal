@@ -458,8 +458,8 @@ Deno.serve(async (request: Request) => {
       }
       for (const job of accountEventJobs ?? []) {
         try {
-          const { data: authResult, error: authLookupError } =
-            await admin.auth.admin.getUserById(job.user_id);
+          const { data: authResult, error: authLookupError } = await admin.auth
+            .admin.getUserById(job.user_id);
           const authUser = authResult?.user;
           const verifiedEmail = (authUser?.email ?? "").trim().toLowerCase();
           if (
@@ -473,23 +473,33 @@ Deno.serve(async (request: Request) => {
               {
                 p_id: job.id,
                 p_status: "review",
-                p_error: "The verified Auth account no longer matches the queued signup event.",
+                p_error:
+                  "The verified Auth account no longer matches the queued signup event.",
               },
             );
             if (reviewError) {
-              throw new Error("Unable to flag an Auth mismatch for manual review.");
+              throw new Error(
+                "Unable to flag an Auth mismatch for manual review.",
+              );
             }
-            accountEventResults.push({ id: job.id, status: "manual_review_auth_mismatch" });
+            accountEventResults.push({
+              id: job.id,
+              status: "manual_review_auth_mismatch",
+            });
             continue;
           }
 
           const { data: eventProfile, error: eventProfileError } = await admin
             .from("profiles")
-            .select("id,role,full_name,email,phone,country,timezone,status,created_at")
+            .select(
+              "id,role,full_name,email,phone,country,timezone,status,created_at",
+            )
             .eq("id", job.user_id)
             .maybeSingle();
           if (eventProfileError) {
-            throw new Error("Unable to verify the account profile for this event.");
+            throw new Error(
+              "Unable to verify the account profile for this event.",
+            );
           }
           if (
             !eventProfile ||
@@ -502,13 +512,19 @@ Deno.serve(async (request: Request) => {
               {
                 p_id: job.id,
                 p_status: "review",
-                p_error: "Verified signup did not match an active Client/Coach profile.",
+                p_error:
+                  "Verified signup did not match an active Client/Coach profile.",
               },
             );
             if (reviewError) {
-              throw new Error("Unable to flag a profile mismatch for manual review.");
+              throw new Error(
+                "Unable to flag a profile mismatch for manual review.",
+              );
             }
-            accountEventResults.push({ id: job.id, status: "manual_review_profile_mismatch" });
+            accountEventResults.push({
+              id: job.id,
+              status: "manual_review_profile_mismatch",
+            });
             continue;
           }
 
@@ -524,7 +540,9 @@ Deno.serve(async (request: Request) => {
             },
           );
           if (finishError) {
-            throw new Error("Brevo list enrollment succeeded but queue completion could not be recorded.");
+            throw new Error(
+              "Brevo list enrollment succeeded but queue completion could not be recorded.",
+            );
           }
           accountEventResults.push({
             id: job.id,
