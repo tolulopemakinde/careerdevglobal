@@ -8,8 +8,8 @@ Airtable remains the operational onboarding workspace. This integration does not
 
 ## Safety boundaries
 
-- The Edge Function does not send SMTP email directly. It emits verified account-created custom events to Brevo. Two dedicated handoff workflows route those events directly to the existing operational lists 4 (CareerDev Client) and 5 (CareerDev Coach); the existing Client and Coach welcome automations already trigger from those same lists.
-- Lists 4 and 5 are operational account-enrollment lists, not proof of marketing consent. They are populated only by verified account-created event handoffs; the contact-attribute sync and historical backfill never add or remove list membership. No lists 8 or 9 are used as intermediate handoff lists.
+- The Edge Function does not send SMTP email directly. Supabase captures verified account-created events in a dedicated queue. The account's current Brevo automation catalog does not expose the `custom_event` trigger, so the worker uses the supported Contacts API to enroll the verified account directly in its existing operational list: list 4 (CareerDev Client) or list 5 (CareerDev Coach). The existing Client and Coach welcome automations already trigger from those same lists.
+- Lists 4 and 5 are operational account-enrollment lists, not proof of marketing consent. Only the verified account-event queue can add a new signup to these lists; the contact-attribute sync and historical backfill never add or remove list membership. No lists 8 or 9 are used as intermediate handoff lists.
 - General follow-up email consent is stored separately in `CDG_MARKETING_CONSENT` and Supabase Auth metadata. Granting or withdrawing that preference never adds or removes the contact from lists 4 or 5. Any promotional campaign must explicitly filter for consent; onboarding emails in the existing welcome automations remain account/service communications.
 - The user can grant or withdraw follow-up consent at signup or in Client/Coach profile settings. Consent changes update the consent attribute only. This integration never sends SMTP email directly.
 - No Brevo blacklist, unsubscribe, or suppression field is changed.
@@ -33,12 +33,11 @@ Production currently has an active v2 Edge Function named `careerdev-brevo-conta
 ## Verified account-created events
 
 - A separate `brevo_account_event_queue` captures only verified Supabase Auth users whose signup metadata has `requested_account_type` equal to `client` or `coach`. The database trigger runs on Auth user insertion when already verified, or on the transition from unverified to verified. It does not run for later profile edits, consent changes, coach applications, or role promotions.
-- Event names are `careerdev_client_account_created` and `careerdev_coach_account_created`. The queue has a unique `(user_id, event_name)` constraint, so repeated trigger execution cannot enqueue the same account event twice.
-- The existing `process_queue` worker processes this queue separately from the contact-sync queue and calls Brevo `POST /v3/events` using the server-side `BREVO_API_KEY`. Event identifiers use the verified account email; the account creation timestamp is sent in Brevo's dedicated `event_date` field, and event properties include account type and source. Before delivery, the worker verifies the current profile role matches the queued Client/Coach type and that the profile is active.
-- A custom event name becomes available to Brevo automation after Brevo first accepts an event with that `event_name` through `POST /v3/events`. The connected account's current automation catalog does not yet list the `custom_event` trigger, so do not create or validate the handoff workflows yet. Register each event name once with a dedicated internal test contact (not a real Client or Coach), confirm the API accepts it, then refresh the catalog and confirm both event names are selectable before proceeding.
+- Internal event names are `careerdev_client_account_created` and `careerdev_coach_account_created`. The queue has a unique `(user_id, event_name)` constraint, so repeated trigger execution cannot enqueue the same account event twice.
+- The account's current Brevo automation catalog does not list the `custom_event` trigger. Therefore the worker does not attempt to send custom events to Brevo or create custom-event handoff workflows. Instead, `process_account_events` rechecks the Auth user is still verified, its email and requested account type match the queued record, and the profile is active with the matching Client/Coach role. It then upserts the contact and adds it to list 4 (Client) or list 5 (Coach). That existing list-add trigger starts the existing welcome automation.
 - Contact-sync backfills and explicit follow-up consent changes never create account-created events. The event queue is separate and is not backfilled for existing accounts. Contact-sync jobs with a deleted profile or missing email are marked `skipped` instead of retrying indefinitely.
-- Brevo's Events API does not provide a delivery idempotency key. To avoid duplicate welcome-workflow entries, an ambiguous outcome (timeout, worker interruption, or failure to record a successful response) is moved to `review` and is never automatically replayed. Reconcile these records against Brevo before any manual retry. This is an at-most-once safety policy, not an exactly-once delivery guarantee.
-- The Edge Function itself sends no SMTP email. Dedicated custom-event handoff workflows route Client and Coach events directly to lists 4 and 5, which are already the triggers for the existing Client and Coach welcome automations. The existing welcome templates and steps remain unchanged. Welcome content must remain account/onboarding service communication, not promotional follow-up content for contacts without consent.
+- The worker does not automatically replay ambiguous account-enrollment outcomes. Such records are moved to `review` for reconciliation before any manual retry, to avoid accidental duplicate welcome-workflow entries.
+- The Edge Function itself sends no SMTP email. The existing welcome templates and steps remain unchanged. Welcome content must remain account/onboarding service communication, not promotional follow-up content for contacts without consent.
 
 ## Events queued
 
@@ -92,10 +91,9 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 4. Confirm all required Supabase secrets exist; do not print their values.
 5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
-7. Before enabling event delivery, register and test both custom events in Brevo using safe test contacts. Confirm the event names appear in Brevo's automation trigger selector. Keep both handoff workflows inactive until validated.
-8. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context. The worker processes at most 20 contact-sync jobs and 20 account events per invocation. Contact-sync jobs update contact attributes only; verified account events are sent to Brevo's Events API. Inspect both result sets.
-9. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Enable scheduled processing only after test events and the initial contact batch have been checked.
-10. Create two custom-event handoff workflow drafts: `careerdev_client_account_created` → add contact to list 4 (CareerDev Client); `careerdev_coach_account_created` → add contact to list 5 (CareerDev Coach). Validate each draft before creation and obtain explicit approval before creating or activating it. The existing Client and Coach welcome automations already trigger from lists 4 and 5 respectively; preserve their current templates, email steps, active state, and one-time re-entry settings. Test with controlled contacts before activating the handoff workflows.
+7. The custom-event trigger is not available in the connected Brevo automation catalog. The verified account-event worker therefore uses direct server-side list enrollment; no extra handoff workflows are needed.
+8. After separate production rollout approval, invoke `mode: "process_account_events"` from a trusted server context for verified signup enrollment, and `mode: "process_queue"` separately for attribute-only contact sync. Inspect each result set.
+9. Configure scheduled processing only after test events and the initial contact batch have been checked. Use Supabase Vault for the service key; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Test with controlled contacts before activating the handoff workflows.
 
 ## Worker invocation
 
@@ -121,7 +119,13 @@ Request body for a trusted server-side worker:
 { "mode": "process_queue" }
 ```
 
-The worker processes at most 20 queued events per invocation and retries failures with backoff. Do not invoke this mode from browser code. Send the Supabase service key in the `apikey` header; do not put it in `Authorization`.
+This mode processes up to 20 contact-attribute sync jobs only. For verified signup enrollment, invoke:
+
+```json
+{ "mode": "process_account_events" }
+```
+
+That mode processes up to 20 verified account events and adds each eligible Coach to list 5 or Client to list 4. The modes never drain each other's queues. Both are trusted server-side operations; never invoke them from browser code. Send the Supabase service key in the `apikey` header; do not put it in `Authorization`.
 
 ## Rollback
 
