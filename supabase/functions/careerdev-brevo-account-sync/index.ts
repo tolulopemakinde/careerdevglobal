@@ -5,7 +5,6 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ??
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const TRUSTED_PROJECT_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? ""; // Keep credentials exclusively in the Supabase Edge Function secret store.
 const ALLOWED_ORIGINS = new Set([
   "https://careerdevglobal.com",
   "https://www.careerdevglobal.com",
@@ -82,7 +81,16 @@ async function requireCaller(
   return { service: false, userId: data.user.id, role: profile.role as string };
 }
 
+async function getBrevoApiKey(admin: any): Promise<string> {
+  const { data, error } = await admin.rpc("get_brevo_api_key");
+  if (error || typeof data !== "string" || !data.trim()) {
+    throw new Error("Brevo API key is unavailable from Supabase Vault.");
+  }
+  return data.trim();
+}
+
 async function brevoUpsert(
+  apiKey: string,
   email: string,
   attributes: Record<string, string | boolean>,
   listIds: number[],
@@ -91,7 +99,7 @@ async function brevoUpsert(
   const response = await fetch("https://api.brevo.com/v3/contacts", {
     method: "POST",
     headers: {
-      "api-key": BREVO_API_KEY,
+      "api-key": apiKey,
       "Content-Type": "application/json",
       Accept: "application/json",
     },
@@ -242,8 +250,7 @@ Deno.serve(async (request: Request) => {
   const mode = body?.mode;
   if (
     !SUPABASE_URL || !SUPABASE_ANON_KEY || !TRUSTED_PROJECT_KEY ||
-    ((mode === "process_queue" || mode === "process_account_events") &&
-      !BREVO_API_KEY)
+    false
   ) {
     return json(
       { error: "Account synchronization is not configured." },
@@ -378,6 +385,7 @@ Deno.serve(async (request: Request) => {
     }
     const results: Array<{ id: number; status: string }> = [];
     if (mode === "process_queue") {
+      const brevoApiKey = await getBrevoApiKey(admin);
       const { data: jobs, error: claimError } = await admin.rpc(
         "claim_brevo_contact_sync_jobs",
         { p_limit: 20 },
@@ -420,6 +428,7 @@ Deno.serve(async (request: Request) => {
           }
           const sync = await buildAttributes(admin, profile as Profile);
           await brevoUpsert(
+            brevoApiKey,
             profile.email.trim().toLowerCase(),
             sync.attributes,
             sync.listIds,
@@ -452,6 +461,7 @@ Deno.serve(async (request: Request) => {
     // than automatic retry, because Brevo's Events API has no idempotency key.
     const accountEventResults: Array<{ id: number; status: string }> = [];
     if (mode === "process_account_events") {
+      const brevoApiKey = await getBrevoApiKey(admin);
       const { data: accountEventJobs, error: accountEventClaimError } =
         await admin.rpc("claim_brevo_account_event_jobs", { p_limit: 20 });
       if (accountEventClaimError) {
@@ -531,7 +541,7 @@ Deno.serve(async (request: Request) => {
 
           const sync = await buildAttributes(admin, eventProfile as Profile);
           const targetListId = job.account_type === "coach" ? 5 : 4;
-          await brevoUpsert(verifiedEmail, sync.attributes, [targetListId], []);
+          await brevoUpsert(brevoApiKey, verifiedEmail, sync.attributes, [targetListId], []);
           const { error: finishError } = await admin.rpc(
             "finish_brevo_account_event_job",
             {
