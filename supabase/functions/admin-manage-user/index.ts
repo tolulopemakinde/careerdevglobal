@@ -118,20 +118,7 @@ Deno.serve(async (req) => {
       await admin.from("profiles").update({ status: target.status, updated_at: new Date().toISOString() }).eq("id", targetId);
       return json({ error: "Could not fully disable sign-in for this user. The previous profile status was restored." }, 502);
     }
-    let notificationQueued = false;
-    if (target.status !== "inactive") {
-      const { data: emailJobId, error: emailQueueError } = await admin.rpc("enqueue_careerdev_user_status_email", {
-        p_user_id: targetId,
-        p_new_status: "inactive",
-      });
-      notificationQueued = !emailQueueError && Boolean(emailJobId);
-      if (emailQueueError) console.error("Account deactivation email was not queued:", emailQueueError.message);
-    }
-    return json({
-      success: true,
-      notificationQueued,
-      message: "User deactivated. Sign-in is blocked and the profile data is retained.",
-    });
+    return json({ success: true, message: "User deactivated. Sign-in is blocked and the profile data is retained." });
   }
 
   const { error: unbanError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
@@ -142,18 +129,5 @@ Deno.serve(async (req) => {
     await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
     return json({ error: "Could not reactivate the profile. Sign-in was re-blocked." }, 500);
   }
-  let notificationQueued = false;
-  if (target.status !== "active") {
-    const { data: emailJobId, error: emailQueueError } = await admin.rpc("enqueue_careerdev_user_status_email", {
-      p_user_id: targetId,
-      p_new_status: "active",
-    });
-    notificationQueued = !emailQueueError && Boolean(emailJobId);
-    if (emailQueueError) console.error("Account reactivation email was not queued:", emailQueueError.message);
-  }
-  return json({
-    success: true,
-    notificationQueued,
-    message: "User reactivated successfully.",
-  });
+  return json({ success: true, message: "User reactivated successfully." });
 });
