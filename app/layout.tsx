@@ -10,6 +10,7 @@ import SiteFooter from "./components/site-footer";
 import PwaInstallPrompt from "./pwa-install-prompt";
 import SiteMotion from "./components/site-motion";
 import AnalyticsClickTracker from "./analytics-click-tracker";
+import BrevoRouteTracker from "./brevo-route-tracker";
 
 const SITE_URL = "https://www.careerdevglobal.com";
 
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               })(window,document,'script','dataLayer','GTM-TSXWB78Z');`,
           }}
         />
+        {/* Brevo Tracker is installed through the existing Google Tag Manager container. */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       </head>
       <body>
@@ -91,6 +93,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </noscript>
         <a className="skip-link" href="#services">Skip to content</a>
         <AnalyticsClickTracker />
+        <BrevoRouteTracker />
         <SiteHeader />
         <NavigationEnhancements />
         <SiteMotion />
