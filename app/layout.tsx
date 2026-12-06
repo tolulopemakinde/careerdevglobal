@@ -10,6 +10,7 @@ import SiteFooter from "./components/site-footer";
 import PwaInstallPrompt from "./pwa-install-prompt";
 import SiteMotion from "./components/site-motion";
 import AnalyticsClickTracker from "./analytics-click-tracker";
+import BrevoRouteTracker from "./brevo-route-tracker";
 
 const SITE_URL = "https://www.careerdevglobal.com";
 
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </noscript>
         <a className="skip-link" href="#services">Skip to content</a>
         <AnalyticsClickTracker />
+        <BrevoRouteTracker />
         <SiteHeader />
         <NavigationEnhancements />
         <SiteMotion />
