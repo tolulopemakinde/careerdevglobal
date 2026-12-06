@@ -80,8 +80,8 @@ export default function BrevoRouteTracker() {
     previousPath.current = pathname;
 
     const safePath = pathname
-      .replace(/\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\\/|$)/gi, '/:id')
-      .replace(/\\/\\d{5,}(?=\\/|$)/g, '/:id');
+      .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\/|$)/gi, '/:id')
+      .replace(/\/\d{5,}(?=\/|$)/g, '/:id');
 
     window.Brevo = window.Brevo || [];
     window.Brevo.push([
