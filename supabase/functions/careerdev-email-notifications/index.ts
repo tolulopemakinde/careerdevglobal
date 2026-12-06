@@ -36,7 +36,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const authorization = request.headers.get("Authorization") ?? "";
-  if (!constantTimeEqual(authorization, \`Bearer \${serviceKey}\`)) {
+  if (!constantTimeEqual(authorization, `Bearer ${serviceKey}`)) {
     return json({ error: "Internal service authorization required." }, 401);
   }
 
