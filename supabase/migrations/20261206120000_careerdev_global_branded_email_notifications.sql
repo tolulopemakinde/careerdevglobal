@@ -17,7 +17,7 @@ ALTER TABLE public.email_notification_queue
 
 UPDATE public.email_notification_queue
 SET status = CASE WHEN sent_at IS NOT NULL THEN 'sent' ELSE 'queued' END
-WHERE status IS NULL OR status NOT IN ('queued','processing','sent','failed','cancelled');
+WHERE status = 'queued';
 
 UPDATE public.email_notification_queue
 SET dedupe_key = CASE
