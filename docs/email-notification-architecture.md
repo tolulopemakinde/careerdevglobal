@@ -31,7 +31,7 @@ The sender function must not override a saved template's sender or subject. When
 
 | Event | Recipient | Template | Source |
 |---|---|---:|---|
-| Service request received / status / completion | Client | 2 / 4 / 5 | orders trigger |
+| Service request received / payment successful / status / completion | Client | 2 / 3 / 4 / 5 | orders trigger |
 | Service feedback follow-up | Client | 6 | orders completion + 24 hours |
 | Coach application submitted / under review / approved / rejected / withdrawn | Coach applicant | 4 | coach_marketplace_applications trigger |
 | New coach application | Active Admin / Staff | 4 | coach_marketplace_applications trigger |
