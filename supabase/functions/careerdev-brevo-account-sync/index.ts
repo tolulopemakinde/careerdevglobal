@@ -35,7 +35,7 @@ function isServiceRoleKey(apiKey: string) {
   return Boolean(TRUSTED_PROJECT_KEY && apiKey === TRUSTED_PROJECT_KEY);
 }
 
-async function requireCaller(token: string, apiKey: string) {
+async function requireCaller(token: string, apiKey: string, allowedRoles: string[] = ["admin", "staff"]) {
   if (isServiceRoleKey(apiKey)) return { service: true, userId: null as string | null, role: null as string | null };
   if (!token) throw new Error("AUTH_REQUIRED");
   const auth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -48,17 +48,17 @@ async function requireCaller(token: string, apiKey: string) {
   });
   const { data: profile, error: profileError } = await admin
     .from("profiles").select("role,status").eq("id", data.user.id).maybeSingle();
-  if (profileError || !profile || !["admin", "staff"].includes(profile.role) || profile.status !== "active") {
+  if (profileError || !profile || !allowedRoles.includes(profile.role) || profile.status !== "active") {
     throw new Error("ADMIN_REQUIRED");
   }
   return { service: false, userId: data.user.id, role: profile.role as string };
 }
 
-async function brevoUpsert(email: string, attributes: Record<string, string | boolean>) {
+async function brevoUpsert(email: string, attributes: Record<string, string | boolean>, listIds: number[], unlinkListIds: number[]) {
   const response = await fetch("https://api.brevo.com/v3/contacts", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ email, attributes, updateEnabled: true }),
+    body: JSON.stringify({ email, attributes, listIds, unlinkListIds, updateEnabled: true }),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) {
@@ -83,15 +83,15 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
 
   const userType = profile.role === "admin" || profile.role === "staff" ? "Staff" :
     profile.role === "coach" ? "Coach" : "Client";
-  const marketingConsent = preferenceResult.data?.marketing_enabled === true;
   const { data: authUserResult, error: authUserError } = await admin.auth.admin.getUserById(profile.id);
   if (authUserError) throw new Error("Unable to read account consent metadata.");
+  const emailFollowUpConsent = profile.status === "active" && authUserResult.user?.user_metadata?.email_follow_up_consent === true;
   const pilotConsent = pilotResult.data?.pilot_consent === true ||
     authUserResult.user?.user_metadata?.pilot_tester === true;
   const attributes: Record<string, string | boolean> = {
     CDG_USER_TYPE: userType === "Client" ? "1" : userType === "Coach" ? "2" : "3",
     CDG_ACCOUNT_STATUS: profile.status,
-    CDG_MARKETING_CONSENT: marketingConsent,
+    CDG_MARKETING_CONSENT: emailFollowUpConsent,
     CDG_PILOT_CONSENT: pilotConsent,
   };
   if (profile.full_name) {
@@ -113,7 +113,11 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     if (staffResult.data.job_title) attributes.CDG_JOB_TITLE = staffResult.data.job_title;
   }
   if (preferenceResult.data) attributes.CDG_EMAIL_NOTIFICATIONS = preferenceResult.data.email_enabled === true;
-  return attributes;
+  const targetListId = profile.role === "coach" ? 5 : profile.role === "client" ? 4 : null;
+  const otherListIds = targetListId === 4 ? [5] : targetListId === 5 ? [4] : [4, 5];
+  const listIds = emailFollowUpConsent && targetListId ? [targetListId] : [];
+  const unlinkListIds = emailFollowUpConsent && targetListId ? otherListIds : [4, 5];
+  return { attributes, emailFollowUpConsent, listIds, unlinkListIds };
 }
 
 Deno.serve(async (request: Request) => {
@@ -135,15 +139,27 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "");
     const body = await request.json().catch(() => ({}));
     const mode = body?.mode;
-    if (mode !== "dry_run" && mode !== "process_queue") {
+    if (mode !== "dry_run" && mode !== "process_queue" && mode !== "update_consent") {
       return json({ error: "A valid synchronization mode is required." }, 400, origin);
     }
+    const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "", mode === "update_consent" ? ["client", "coach"] : ["admin", "staff"]);
     const admin = createClient(SUPABASE_URL, TRUSTED_PROJECT_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    if (mode === "update_consent") {
+      if (caller.service || !caller.userId || typeof body?.consent !== "boolean") return json({ error: "A signed-in Client or Coach and a boolean consent value are required." }, 400, origin);
+      const { data: current, error: currentError } = await admin.auth.admin.getUserById(caller.userId);
+      if (currentError || !current.user) throw new Error("Unable to update email preferences.");
+      const consent = body.consent === true;
+      const { error: updateError } = await admin.auth.admin.updateUserById(caller.userId, { user_metadata: { ...(current.user.user_metadata ?? {}), email_follow_up_consent: consent, email_follow_up_consent_at: consent ? new Date().toISOString() : null, email_follow_up_consent_source: consent ? "account_settings" : null } });
+      if (updateError) throw new Error("Unable to save email preferences.");
+      const { error: queueError } = await admin.from("brevo_contact_sync_queue").insert({ profile_id: caller.userId, event_source: "email_follow_up_consent" });
+      if (queueError) throw new Error("Email preference saved, but contact synchronization could not be queued.");
+      return json({ ok: true, consent, queued: true, emailsSent: 0 }, 200, origin);
+    }
 
     if (mode === "dry_run") {
       if (caller.service) return json({ error: "Use process_queue for service calls." }, 400, origin);
@@ -155,8 +171,8 @@ Deno.serve(async (request: Request) => {
         .select("id,role,full_name,email,phone,country,timezone,status,created_at")
         .eq("id", requestedId).maybeSingle();
       if (error || !profile) return json({ error: "Profile not found." }, 404, origin);
-      const attributes = await buildAttributes(admin, profile as Profile);
-      return json({ ok: true, mode, emailPresent: Boolean(profile.email), attributes, writesPerformed: false, emailsSent: 0 }, 200, origin);
+      const sync = await buildAttributes(admin, profile as Profile);
+      return json({ ok: true, mode, emailPresent: Boolean(profile.email), attributes: sync.attributes, emailFollowUpConsent: sync.emailFollowUpConsent, plannedListIds: sync.listIds, plannedUnlinkListIds: sync.unlinkListIds, writesPerformed: false, emailsSent: 0 }, 200, origin);
     }
 
     if (!caller.service) return json({ error: "Service authorization required for queue processing." }, 403, origin);
@@ -170,8 +186,8 @@ Deno.serve(async (request: Request) => {
           .eq("id", job.profile_id).maybeSingle();
         if (error) throw new Error("Profile lookup failed.");
         if (!profile?.email) throw new Error("Profile has no email address.");
-        const attributes = await buildAttributes(admin, profile as Profile);
-        await brevoUpsert(profile.email.trim().toLowerCase(), attributes);
+        const sync = await buildAttributes(admin, profile as Profile);
+        await brevoUpsert(profile.email.trim().toLowerCase(), sync.attributes, sync.listIds, sync.unlinkListIds);
         await admin.rpc("finish_brevo_contact_sync_job", { p_id: job.id, p_error: null });
         results.push({ id: job.id, status: "synced" });
       } catch (error) {
@@ -180,7 +196,7 @@ Deno.serve(async (request: Request) => {
         results.push({ id: job.id, status: "retry_scheduled" });
       }
     }
-    return json({ ok: true, processed: results.length, results, emailsSent: 0, listMembershipChanged: false }, 200, origin);
+    return json({ ok: true, processed: results.length, results, emailsSent: 0, listMembershipManaged: true }, 200, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected error.";
     const status = message === "AUTH_REQUIRED" || message === "INVALID_SESSION" ? 401 :
