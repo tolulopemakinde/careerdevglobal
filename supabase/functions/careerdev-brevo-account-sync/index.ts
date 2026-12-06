@@ -176,7 +176,7 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    if (mode !== "dry_run" && mode !== "process_queue" && mode !== "update_consent") {
+    if (mode !== "dry_run" && mode !== "process_queue" && mode !== "process_account_events" && mode !== "update_consent") {
       return json({ error: "A valid synchronization mode is required." }, 400, origin);
     }
     const caller = await requireCaller(bearerToken(request), request.headers.get("apikey") ?? "", mode === "update_consent" ? ["client", "coach"] : ["admin", "staff"]);
@@ -211,10 +211,11 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!caller.service) return json({ error: "Service authorization required for queue processing." }, 403, origin);
-    const { data: jobs, error: claimError } = await admin.rpc("claim_brevo_contact_sync_jobs", { p_limit: 20 });
-    if (claimError) throw new Error("Unable to claim contact synchronization jobs.");
     const results: Array<{ id: number; status: string }> = [];
-    for (const job of jobs ?? []) {
+    if (mode === "process_queue") {
+      const { data: jobs, error: claimError } = await admin.rpc("claim_brevo_contact_sync_jobs", { p_limit: 20 });
+      if (claimError) throw new Error("Unable to claim contact synchronization jobs.");
+      for (const job of jobs ?? []) {
       try {
         const { data: profile, error } = await admin.from("profiles")
           .select("id,role,full_name,email,phone,country,timezone,status,created_at")
@@ -242,16 +243,18 @@ Deno.serve(async (request: Request) => {
         results.push({ id: job.id, status: "retry_scheduled" });
       }
     }
-    // Account-created events use a separate queue and never arise from contact-sync
-    // backfills or consent changes. Ambiguous outcomes go to manual review rather
+    }
+    // Account-created events have a dedicated mode and cannot drain or touch the
+    // contact-sync backfill queue. Ambiguous outcomes go to manual review rather
     // than automatic retry, because Brevo's Events API has no idempotency key.
-    const { data: accountEventJobs, error: accountEventClaimError } = await admin.rpc(
-      "claim_brevo_account_event_jobs",
-      { p_limit: 20 },
-    );
-    if (accountEventClaimError) throw new Error("Unable to claim verified account events.");
     const accountEventResults: Array<{ id: number; status: string }> = [];
-    for (const job of accountEventJobs ?? []) {
+    if (mode === "process_account_events") {
+      const { data: accountEventJobs, error: accountEventClaimError } = await admin.rpc(
+        "claim_brevo_account_event_jobs",
+        { p_limit: 20 },
+      );
+      if (accountEventClaimError) throw new Error("Unable to claim verified account events.");
+      for (const job of accountEventJobs ?? []) {
       try {
         const { data: eventProfile, error: eventProfileError } = await admin
           .from("profiles")
@@ -294,7 +297,8 @@ Deno.serve(async (request: Request) => {
       accountEventsProcessed: accountEventResults.length,
       accountEventResults,
       emailsSent: 0,
-      listMembershipManaged: true,
+      listMembershipManaged: mode === "process_account_events",
+      queueMode: mode,
     }, 200, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected error.";
