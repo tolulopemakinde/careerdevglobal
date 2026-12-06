@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { createSupabaseBrowserClient } from '../lib/supabase-browser';
 import { trackAnalyticsEvent } from '../lib/analytics';
+import { dispatchBrevoRegistrationEvent } from '../lib/brevo-registration';
 
 export type AccountType = 'client' | 'coach' | 'admin';
 type Props = { mode: 'login' | 'signup'; accountType: AccountType };
@@ -79,27 +80,10 @@ export default function RoleAuth({ mode, accountType }: Props) {
         if (data.user && (data.session || (data.user.identities?.length ?? 0) > 0)) {
           trackAnalyticsEvent('sign_up', { account_type: accountType, method: 'email' });
         }
-        if (pilotOptIn && (accountType === 'client' || accountType === 'coach')) {
-          try {
-            const pilotResponse = await fetch('/api/pilot-opt-in', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                firstName: firstName.trim(),
-                lastName: lastName.trim(),
-                phone: phone.trim(),
-                role: accountType,
-              }),
-            });
-            const pilotPayload = await pilotResponse.json().catch(() => ({}));
-            if (!pilotResponse.ok) console.error('Pilot list sync failed:', pilotPayload);
-          } catch (pilotError) {
-            console.error('Pilot list sync request failed:', pilotError);
-          }
-        }
-
         if (data.session) {
+          if (accountType === 'client' || accountType === 'coach') {
+            await dispatchBrevoRegistrationEvent(supabase);
+          }
           if (accountType === 'client') await syncOnboarding('client');
           window.location.href = c.dashboard;
           return;
