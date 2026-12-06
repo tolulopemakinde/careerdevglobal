@@ -77,14 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               })(window,document,'script','dataLayer','GTM-TSXWB78Z');`,
           }}
         />
-        {/* Brevo Tracker v2: account-issued public client key; page views are tracked automatically. */}
-        <script src="https://cdn.brevo.com/js/sdk-loader.js" async />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.Brevo = window.Brevo || [];
-              window.Brevo.push(["init", { client_key: "gx11eqpioey4rzz2wl36va8l" }]);`,
-          }}
-        />
+        {/* Brevo Tracker is installed through the existing Google Tag Manager container. */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       </head>
       <body>
