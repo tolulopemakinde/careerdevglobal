@@ -18,6 +18,8 @@ test("outbox deduplicates events and claims jobs with a row lock", () => {
   assert.match(migration, /FOR UPDATE SKIP LOCKED/);
   assert.match(migration, /processing_token/);
   assert.match(migration, /complete_careerdev_email_job/);
+  assert.match(migration, /order_status_' \|\| replace/);
+  assert.match(migration, /booking_rescheduled/);
 });
 
 test("Brevo sender uses saved template settings and a stable idempotency key", () => {
@@ -30,7 +32,8 @@ test("Brevo sender uses saved template settings and a stable idempotency key", (
 test("dispatcher requires service-role authorization and uses the outbox claim RPC", () => {
   assert.match(dispatcher, /claim_careerdev_email_jobs/);
   assert.match(dispatcher, /complete_careerdev_email_job/);
-  assert.match(dispatcher, /Internal service authorization required/);
+  assert.match(dispatcher, /verify_careerdev_email_dispatcher_secret/);
+  assert.match(dispatcher, /Internal dispatcher authorization required/);
 });
 
 test("platform lifecycle events are wired without replacing in-app notifications", () => {
