@@ -115,37 +115,6 @@ async function brevoUpsert(
   }
 }
 
-async function brevoAccountCreatedEvent(job: {
-  email: string;
-  event_name: string;
-  account_type: string;
-  account_created_at: string;
-}) {
-  const response = await fetch("https://api.brevo.com/v3/events", {
-    method: "POST",
-    headers: {
-      "api-key": BREVO_API_KEY,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      event_name: job.event_name,
-      event_date: job.account_created_at,
-      identifiers: { email_id: job.email },
-      event_properties: {
-        account_type: job.account_type,
-        source: "careerdev_global",
-      },
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `Brevo Events API returned HTTP ${response.status}; delivery requires reconciliation.`,
-    );
-  }
-}
-
 async function buildAttributes(
   admin: ReturnType<typeof createClient>,
   profile: Profile,
@@ -483,50 +452,69 @@ Deno.serve(async (request: Request) => {
     const accountEventResults: Array<{ id: number; status: string }> = [];
     if (mode === "process_account_events") {
       const { data: accountEventJobs, error: accountEventClaimError } =
-        await admin.rpc(
-          "claim_brevo_account_event_jobs",
-          { p_limit: 20 },
-        );
+        await admin.rpc("claim_brevo_account_event_jobs", { p_limit: 20 });
       if (accountEventClaimError) {
         throw new Error("Unable to claim verified account events.");
       }
       for (const job of accountEventJobs ?? []) {
         try {
-          const { data: eventProfile, error: eventProfileError } = await admin
-            .from("profiles")
-            .select("role,status")
-            .eq("id", job.user_id)
-            .maybeSingle();
-          if (eventProfileError) {
-            throw new Error(
-              "Unable to verify the account type for this event.",
-            );
-          }
+          const { data: authResult, error: authLookupError } =
+            await admin.auth.admin.getUserById(job.user_id);
+          const authUser = authResult?.user;
+          const verifiedEmail = (authUser?.email ?? "").trim().toLowerCase();
           if (
-            !eventProfile || eventProfile.role !== job.account_type ||
-            eventProfile.status !== "active"
+            authLookupError || !authUser ||
+            !authUser.email_confirmed_at ||
+            verifiedEmail !== job.email.trim().toLowerCase() ||
+            authUser.user_metadata?.requested_account_type !== job.account_type
           ) {
             const { error: reviewError } = await admin.rpc(
               "finish_brevo_account_event_job",
               {
                 p_id: job.id,
                 p_status: "review",
-                p_error:
-                  "Verified signup metadata did not match an active Client/Coach profile.",
+                p_error: "The verified Auth account no longer matches the queued signup event.",
               },
             );
             if (reviewError) {
-              throw new Error(
-                "Unable to flag an account-type mismatch for manual review.",
-              );
+              throw new Error("Unable to flag an Auth mismatch for manual review.");
             }
-            accountEventResults.push({
-              id: job.id,
-              status: "manual_review_account_mismatch",
-            });
+            accountEventResults.push({ id: job.id, status: "manual_review_auth_mismatch" });
             continue;
           }
-          await brevoAccountCreatedEvent(job);
+
+          const { data: eventProfile, error: eventProfileError } = await admin
+            .from("profiles")
+            .select("id,role,full_name,email,phone,country,timezone,status,created_at")
+            .eq("id", job.user_id)
+            .maybeSingle();
+          if (eventProfileError) {
+            throw new Error("Unable to verify the account profile for this event.");
+          }
+          if (
+            !eventProfile ||
+            eventProfile.role !== job.account_type ||
+            eventProfile.status !== "active" ||
+            (eventProfile.email ?? "").trim().toLowerCase() !== verifiedEmail
+          ) {
+            const { error: reviewError } = await admin.rpc(
+              "finish_brevo_account_event_job",
+              {
+                p_id: job.id,
+                p_status: "review",
+                p_error: "Verified signup did not match an active Client/Coach profile.",
+              },
+            );
+            if (reviewError) {
+              throw new Error("Unable to flag a profile mismatch for manual review.");
+            }
+            accountEventResults.push({ id: job.id, status: "manual_review_profile_mismatch" });
+            continue;
+          }
+
+          const sync = await buildAttributes(admin, eventProfile as Profile);
+          const targetListId = job.account_type === "coach" ? 5 : 4;
+          await brevoUpsert(verifiedEmail, sync.attributes, [targetListId], []);
           const { error: finishError } = await admin.rpc(
             "finish_brevo_account_event_job",
             {
@@ -536,15 +524,18 @@ Deno.serve(async (request: Request) => {
             },
           );
           if (finishError) {
-            throw new Error(
-              "Event was accepted by Brevo but queue completion could not be recorded.",
-            );
+            throw new Error("Brevo list enrollment succeeded but queue completion could not be recorded.");
           }
-          accountEventResults.push({ id: job.id, status: "sent_to_brevo" });
+          accountEventResults.push({
+            id: job.id,
+            status: job.account_type === "coach"
+              ? "enrolled_in_coach_list"
+              : "enrolled_in_client_list",
+          });
         } catch (error) {
           const message = error instanceof Error
             ? error.message
-            : "Unknown event-delivery outcome.";
+            : "Unknown account enrollment outcome.";
           await admin.rpc("finish_brevo_account_event_job", {
             p_id: job.id,
             p_status: "review",
