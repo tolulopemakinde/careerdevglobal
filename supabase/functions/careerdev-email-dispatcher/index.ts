@@ -26,7 +26,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const { data: jobs, error: claimError } = await admin.rpc("claim_careerdev_email_jobs", {
-    p_limit: 20,
+    p_limit: 4,
     p_stale_after_seconds: 300,
   });
   if (claimError) {
