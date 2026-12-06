@@ -367,7 +367,9 @@ BEGIN
     v_message := 'We received your service request and will keep you updated as it progresses.';
   ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
     IF NEW.status = 'paid' THEN
-      RETURN NEW;
+      v_event := 'payment_successful';
+      v_template_id := 3;
+      v_message := 'Your payment for ' || v_service || ' was successful.';
     ELSIF NEW.status = 'completed' THEN
       v_event := 'service_completed';
       v_template_id := 5;
