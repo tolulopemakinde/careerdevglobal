@@ -655,7 +655,7 @@ BEGIN
         last_error = 'Booking changed before the reminder was sent.'
     WHERE source_table = 'marketplace_booking_requests'
       AND source_record_id = NEW.id
-      AND event_type LIKE 'session_reminder_%'
+      AND (event_type LIKE 'session_reminder_%' OR event_type = 'booking_feedback_request')
       AND status = 'queued';
   END IF;
 
