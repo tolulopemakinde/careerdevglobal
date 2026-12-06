@@ -9,25 +9,21 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-function constantTimeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!supabaseUrl || !serviceKey) return json({ error: "Email dispatcher is not configured." }, 503);
 
-  const authorization = request.headers.get("Authorization") ?? "";
-  if (!constantTimeEqual(authorization, `Bearer ${serviceKey}`)) {
-    return json({ error: "Internal service authorization required." }, 401);
-  }
-
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  const dispatcherSecret = request.headers.get("x-careerdev-dispatcher-secret") ?? "";
+  const { data: authorized, error: authorizationError } = await admin.rpc("verify_careerdev_email_dispatcher_secret", {
+    p_secret: dispatcherSecret,
+  });
+  if (authorizationError || authorized !== true) {
+    return json({ error: "Internal dispatcher authorization required." }, 401);
+  }
 
   const { data: jobs, error: claimError } = await admin.rpc("claim_careerdev_email_jobs", {
     p_limit: 20,
