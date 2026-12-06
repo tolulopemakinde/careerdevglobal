@@ -75,20 +75,14 @@ The worker sends the existing category's stored enum values (1, 2, 3), not its d
 
 ## Environment requirements
 
-The Supabase project must have:
-- `BREVO_API_KEY`
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (or `SUPABASE_PUBLISHABLE_KEY`)
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser code, GitHub source, or chat.
+The Supabase project must have its standard Edge Function Supabase variables and a Vault secret named `brevo_api_key`. The Edge Function reads this secret through the service-role-only `get_brevo_api_key()` RPC. The secret value is never committed to source control, exposed to browser code, or returned to anon/authenticated callers. Never add it to a `NEXT_PUBLIC_*` variable or chat.
 
 ## Deployment sequence
 
 1. Verify the nine additional Brevo attributes listed above exist with the specified types (confirmed in the connected account on 2026-12-04).
 2. Review and merge this pull request only after code and migration review.
 3. Apply both additive SQL migrations to the production Supabase project. The verified-account event trigger is installed on `auth.users`; it does not send events until the Edge Function worker is deployed and invoked.
-4. Confirm all required Supabase secrets exist; do not print their values.
+4. Store the Brevo API v3 key in Supabase Vault with the unique name `brevo_api_key`; do not print its value.
 5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
 7. The custom-event trigger is not available in the connected Brevo automation catalog. The verified account-event worker therefore uses direct server-side list enrollment; no extra handoff workflows are needed.
