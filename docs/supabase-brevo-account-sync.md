@@ -8,10 +8,10 @@ Airtable remains the operational onboarding workspace. This integration does not
 
 ## Safety boundaries
 
-- The Edge Function does not send SMTP email directly. It emits verified account-created custom events to Brevo. Separate handoff workflows route those events to operational lists 8 (CareerDev Client Account Created) and 9 (CareerDev Coach Account Created); the existing welcome automations enroll from those lists.
-- Consent-controlled Brevo list membership is managed by this sync using only existing list IDs 4 (CareerDev Client) and 5 (CareerDev Coach). Operational handoff lists 8 and 9 are separate and must never represent marketing consent. No duplicate lists are created.
-- Only an explicit `email_follow_up_consent === true` in Supabase Auth user metadata enrols an active Client in list 4 or an active Coach in list 5. A missing/false consent removes the contact from both role lists. Role changes also remove the obsolete role-list membership.
-- The user can grant or withdraw consent at signup or in their Client/Coach profile settings. Consent withdrawal is queued for Brevo removal. This integration never sends an email.
+- The Edge Function does not send SMTP email directly. It emits verified account-created custom events to Brevo. Two dedicated handoff workflows route those events directly to the existing operational lists 4 (CareerDev Client) and 5 (CareerDev Coach); the existing Client and Coach welcome automations already trigger from those same lists.
+- Lists 4 and 5 are operational account-enrollment lists, not proof of marketing consent. They are populated only by verified account-created event handoffs; the contact-attribute sync and historical backfill never add or remove list membership. No lists 8 or 9 are used as intermediate handoff lists.
+- General follow-up email consent is stored separately in `CDG_MARKETING_CONSENT` and Supabase Auth metadata. Granting or withdrawing that preference never adds or removes the contact from lists 4 or 5. Any promotional campaign must explicitly filter for consent; onboarding emails in the existing welcome automations remain account/service communications.
+- The user can grant or withdraw follow-up consent at signup or in Client/Coach profile settings. Consent changes update the consent attribute only. This integration never sends SMTP email directly.
 - No Brevo blacklist, unsubscribe, or suppression field is changed.
 - General follow-up email consent is explicit and distinct from pilot participation, Terms acceptance, and transactional email preferences. The optional signup checkbox is unchecked by default. Existing users are not opted in by backfill.
 - Pilot consent is read from the explicit `pilot_tester` Supabase Auth metadata or the existing `pilot_signups.pilot_consent` record.
@@ -38,7 +38,7 @@ Production currently has an active v2 Edge Function named `careerdev-brevo-conta
 - A custom event name becomes available to Brevo automation after Brevo first accepts an event with that `event_name` through `POST /v3/events`. The connected account's current automation catalog does not yet list the `custom_event` trigger, so do not create or validate the handoff workflows yet. Register each event name once with a dedicated internal test contact (not a real Client or Coach), confirm the API accepts it, then refresh the catalog and confirm both event names are selectable before proceeding.
 - Contact-sync backfills and explicit follow-up consent changes never create account-created events. The event queue is separate and is not backfilled for existing accounts. Contact-sync jobs with a deleted profile or missing email are marked `skipped` instead of retrying indefinitely.
 - Brevo's Events API does not provide a delivery idempotency key. To avoid duplicate welcome-workflow entries, an ambiguous outcome (timeout, worker interruption, or failure to record a successful response) is moved to `review` and is never automatically replayed. Reconcile these records against Brevo before any manual retry. This is an at-most-once safety policy, not an exactly-once delivery guarantee.
-- The Edge Function itself sends no SMTP email. Dedicated custom-event handoff workflows route Client and Coach events to operational lists 8 and 9; the existing welcome automations then enroll from those lists. Welcome content must remain account/onboarding service communication, not promotional follow-up content for contacts without consent.
+- The Edge Function itself sends no SMTP email. Dedicated custom-event handoff workflows route Client and Coach events directly to lists 4 and 5, which are already the triggers for the existing Client and Coach welcome automations. The existing welcome templates and steps remain unchanged. Welcome content must remain account/onboarding service communication, not promotional follow-up content for contacts without consent.
 
 ## Events queued
 
@@ -48,7 +48,7 @@ Production currently has an active v2 Edge Function named `careerdev-brevo-conta
 - `staff`: staff activation and staff record changes.
 - `coach_marketplace_applications`: application status, display name, professional profile and credential changes.
 - `marketplace_notification_preferences`: transactional email preference changes (these do not grant follow-up consent).
-- Explicit follow-up consent changes: the authenticated Edge Function updates Supabase Auth user metadata and queues a contact sync. The worker then updates list 4 or 5, or unlinks both on withdrawal.
+- Explicit follow-up consent changes: the authenticated Edge Function updates Supabase Auth user metadata and queues an attribute-only contact sync. It does not change operational list membership.
 - `pilot_signups`: explicit pilot consent changes, matched by email to a profile.
 - Initial backfill: the migration queues every existing profile whose account status is `active` and whose email is present. A read-only production count confirmed 10 such profiles on 2026-12-04. These 10 are included alongside future registrations and account changes.
 
@@ -93,9 +93,9 @@ The key is server-side only. Never add it to a `NEXT_PUBLIC_*` variable, browser
 5. Deploy `careerdev-brevo-account-sync` with the checked-in `verify_jwt = false` setting. The handler validates user JWTs itself and accepts the exact Supabase project service key only through the `apikey` header.
 6. Run a dry run as an active Staff/Admin using `mode: "dry_run"`. It returns the current caller's profile mapping by default and performs no writes.
 7. Before enabling event delivery, register and test both custom events in Brevo using safe test contacts. Confirm the event names appear in Brevo's automation trigger selector. Keep both handoff workflows inactive until validated.
-8. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context. The worker processes at most 20 contact-sync jobs and 20 account events per invocation. Contact-sync jobs update only explicit-consent list membership; verified account events are sent to Brevo's Events API. Inspect both result sets.
+8. After separate production rollout approval, invoke `mode: "process_queue"` from a trusted server context. The worker processes at most 20 contact-sync jobs and 20 account events per invocation. Contact-sync jobs update contact attributes only; verified account events are sent to Brevo's Events API. Inspect both result sets.
 9. Configure a one-minute Supabase Cron job to invoke the function with the Supabase service key held in Supabase Vault and sent in the `apikey` header. Supabase documents this Vault + Cron pattern; confirm `pg_cron`, `pg_net`, and Vault are enabled first. Do not put the key in SQL source, GitHub, or a browser. Enable scheduled processing only after test events and the initial contact batch have been checked.
-10. Create two separate custom-event handoff workflow drafts: Client event → add to list 8; Coach event → add to list 9. Validate each draft before creation and obtain explicit approval before creating it. Then update only the enrollment trigger of the existing Client and Coach welcome automations to lists 8 and 9 respectively. Preserve their existing templates, email steps, active state, and one-time re-entry settings. Keep lists 4 and 5 reserved for explicit follow-up consent. Test with controlled contacts before activating any changed workflow.
+10. Create two custom-event handoff workflow drafts: `careerdev_client_account_created` → add contact to list 4 (CareerDev Client); `careerdev_coach_account_created` → add contact to list 5 (CareerDev Coach). Validate each draft before creation and obtain explicit approval before creating or activating it. The existing Client and Coach welcome automations already trigger from lists 4 and 5 respectively; preserve their current templates, email steps, active state, and one-time re-entry settings. Test with controlled contacts before activating the handoff workflows.
 
 ## Worker invocation
 
@@ -105,7 +105,7 @@ Request body for an authenticated Staff/Admin dry run:
 { "mode": "dry_run" }
 ```
 
-The dry run is preview-only. It returns the proposed attributes and role-list actions for the signed-in Staff/Admin profile. It does not query Brevo or write data.
+The dry run is preview-only. It returns the proposed contact attributes for the signed-in Staff/Admin profile. It does not query Brevo, change list membership, or write data.
 
 Request body for a signed-in Client or Coach changing their own follow-up consent:
 
@@ -128,7 +128,7 @@ The worker processes at most 20 queued events per invocation and retries failure
 - Stop the scheduled worker first.
 - Disable or undeploy `careerdev-brevo-account-sync`.
 - The queue and triggers can remain inert while the integration is reviewed.
-- Do not delete Brevo contacts as part of rollback. Existing role-list membership is controlled by explicit consent; do not manually add contacts without that consent.
+- Do not delete Brevo contacts as part of rollback. Lists 4 and 5 are operational onboarding lists, not marketing consent; promotional campaigns must use the separate consent attribute.
 - The retired `/api/pilot-opt-in` endpoint returns HTTP 410. Pilot participation remains a separate signup choice and is not used to infer follow-up email consent.
 
 ## Cron configuration (after deployment approval only)
