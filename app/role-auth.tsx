@@ -99,7 +99,11 @@ export default function RoleAuth({ mode, accountType }: Props) {
             console.error('Pilot list sync request failed:', pilotError);
           }
         }
-        if (data.session) {
+        if (data.session && !data.user?.email_confirmed_at) {
+          // A session must never bypass the email-verification requirement.
+          await supabase.auth.signOut();
+        }
+        if (data.session && data.user?.email_confirmed_at) {
           if (accountType === 'client' || accountType === 'coach') {
             await dispatchBrevoRegistrationEvent(supabase);
           }
@@ -128,8 +132,53 @@ export default function RoleAuth({ mode, accountType }: Props) {
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setError(error.message);
+        setError(error.code === 'email_not_confirmed' || error.message === 'Email not confirmed'
+          ? 'Please check your email inbox or spam to confirm your email first'
+          : error.message);
       } else {
+        // Supabase should reject unverified password logins when Confirm email is
+        // enabled. Enforce the same invariant here in case project Auth settings
+        // are ever changed or an old session is reused.
+        if (!data.user?.email_confirmed_at) {
+          await supabase.auth.signOut();
+          setError('Please verify your email address before logging in. Open the CareerDev Global verification email, or request a new one from the registration page.');
+          setBusy(false);
+          return;
+        }
+
+        // Repair only explicitly requested Client accounts; never infer or
+        // promote Coach/Staff/Admin roles.
+        if (accountType === 'client' && data.user.user_metadata?.requested_account_type === 'client') {
+          const { data: existingProfile, error: profileLookupError } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
+          if (profileLookupError) {
+            setError('You are signed in, but we could not verify your CareerDev Global profile. Please try again or contact support.');
+            setBusy(false);
+            return;
+          }
+
+          if (!existingProfile) {
+            const metadata = data.user.user_metadata || {};
+            const fullName = [metadata.first_name, metadata.last_name].filter(Boolean).join(' ').trim()
+              || metadata.full_name || data.user.email?.split('@')[0] || 'CareerDev Global User';
+            const { error: profileInsertError } = await supabase.from('profiles').insert({
+              id: data.user.id,
+              full_name: fullName,
+              email: data.user.email || null,
+              phone: metadata.phone || metadata.whatsapp_phone || null,
+            });
+            if (profileInsertError) {
+              setError('Your email is verified, but your Client profile could not be created. Please contact CareerDev Global support.');
+              setBusy(false);
+              return;
+            }
+          }
+        }
+
         const { data: roleData, error: roleError } = await supabase.rpc('get_my_role');
         const role = roleData?.role;
         const status = roleData?.status;

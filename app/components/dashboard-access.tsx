@@ -9,6 +9,9 @@ export default async function DashboardAccess({ role, children }: { role: Dashbo
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${role}/login?next=/${role}-dashboard`);
+  if (!user.email_confirmed_at) {
+    return <main><h1>Email verification required</h1><p>Please verify your email address before accessing your CareerDev Global dashboard.</p><a href={`/${role}/login`}>Return to login</a></main>;
+  }
   const { data, error } = await supabase.rpc('get_my_role');
   const account = Array.isArray(data) ? data[0] : data;
   if (error) return <main><h1>Dashboard unavailable</h1><p>We could not verify your account permissions. Please refresh and try again.</p></main>;
