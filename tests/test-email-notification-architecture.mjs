@@ -20,6 +20,9 @@ test("outbox deduplicates events and claims jobs with a row lock", () => {
   assert.match(migration, /complete_careerdev_email_job/);
   assert.match(migration, /order_status_' \|\| replace/);
   assert.match(migration, /booking_rescheduled/);
+  assert.match(migration, /v_event := 'payment_successful'/);
+  assert.match(migration, /coach_payout_reversed/);
+  assert.match(migration, /pending_activation/);
 });
 
 test("Brevo sender uses saved template settings and a stable idempotency key", () => {
