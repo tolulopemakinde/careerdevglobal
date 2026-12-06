@@ -54,7 +54,7 @@ In-app marketplace notifications are preserved as a separate channel. The email 
 - The scheduled dispatcher keeps the existing gateway JWT but also checks a separate random secret stored in Supabase Vault; the public anon key alone cannot trigger email sends.
 - Each five-minute run claims a bounded batch of four jobs to fit the cron request timeout.
 - FOR UPDATE SKIP LOCKED atomically claims jobs so overlapping five-minute dispatcher runs cannot claim the same row.
-- Jobs have a bounded three-attempt retry policy and move to failed for manual review after the retry limit.
+- Jobs have a bounded three-attempt retry policy and move to failed for manual review after the retry limit or after 25 minutes from the first attempt, so a delayed retry cannot outlive Brevo's idempotency window.
 - The sender only accepts a claimed job ID plus its processing token; it no longer accepts arbitrary recipient addresses from callers.
 - The sender uses the template's configured sender and subject, not an environment-variable Gmail override.
 - Account status email is queued only after the Admin function has successfully completed both the profile change and the Auth ban/unban action.
