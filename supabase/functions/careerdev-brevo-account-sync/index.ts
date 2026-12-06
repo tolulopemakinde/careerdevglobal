@@ -242,7 +242,7 @@ Deno.serve(async (request: Request) => {
   const mode = body?.mode;
   if (
     !SUPABASE_URL || !SUPABASE_ANON_KEY || !TRUSTED_PROJECT_KEY ||
-    (mode !== "update_consent" && !BREVO_API_KEY)
+    ((mode === "process_queue" || mode === "process_account_events") && !BREVO_API_KEY)
   ) {
     return json(
       { error: "Account synchronization is not configured." },
