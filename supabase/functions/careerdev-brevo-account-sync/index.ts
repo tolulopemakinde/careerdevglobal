@@ -142,11 +142,11 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     if (staffResult.data.job_title) attributes.CDG_JOB_TITLE = staffResult.data.job_title;
   }
   if (preferenceResult.data) attributes.CDG_EMAIL_NOTIFICATIONS = preferenceResult.data.email_enabled === true;
-  const targetListId = profile.role === "coach" ? 5 : profile.role === "client" ? 4 : null;
-  const otherListIds = targetListId === 4 ? [5] : targetListId === 5 ? [4] : [4, 5];
-  const listIds = emailFollowUpConsent && targetListId ? [targetListId] : [];
-  const unlinkListIds = emailFollowUpConsent && targetListId ? otherListIds : [4, 5];
-  return { attributes, emailFollowUpConsent, listIds, unlinkListIds };
+  // Lists 4 (Client) and 5 (Coach) are operational enrollment lists. They
+  // trigger the existing onboarding automations and are populated only by the
+  // verified account-created event handoff workflows. Profile/consent sync must
+  // never add or remove these memberships; consent remains a separate attribute.
+  return { attributes, emailFollowUpConsent, listIds: [], unlinkListIds: [] };
 }
 
 Deno.serve(async (request: Request) => {
