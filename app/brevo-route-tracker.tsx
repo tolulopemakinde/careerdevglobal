@@ -42,13 +42,14 @@ export default function BrevoRouteTracker() {
       // Queue the call even if GTM has not loaded the SDK yet. The Brevo
       // loader processes queued commands after initialization.
       window.Brevo = window.Brevo || [];
-      window.Brevo.push(() => {
-        window.Brevo?.identify?.({
+      window.Brevo.push([
+        'identify',
+        {
           identifiers: {
             email_id: email,
           },
-        });
-      });
+        },
+      ]);
     };
 
     supabase.auth.getSession().then(({ data }) => {
