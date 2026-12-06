@@ -74,7 +74,7 @@ async function buildAttributes(admin: ReturnType<typeof createClient>, profile: 
     admin.from("clients").select("status").eq("profile_id", profile.id).maybeSingle(),
     admin.from("coaches").select("application_status,verified_at,approved_at").eq("profile_id", profile.id).maybeSingle(),
     admin.from("staff").select("active,department,job_title").eq("profile_id", profile.id).maybeSingle(),
-    admin.from("marketplace_notification_preferences").select("marketing_enabled,email_enabled").eq("profile_id", profile.id).maybeSingle(),
+    admin.from("marketplace_notification_preferences").select("email_enabled").eq("profile_id", profile.id).maybeSingle(),
     email ? admin.from("pilot_signups").select("pilot_consent").ilike("email", email).order("created_at", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
   for (const result of [clientResult, coachResult, staffResult, preferenceResult, pilotResult]) {
