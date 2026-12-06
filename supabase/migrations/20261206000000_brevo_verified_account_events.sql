@@ -52,7 +52,7 @@ begin
   end if;
 
   requested_type := new.raw_user_meta_data ->> 'requested_account_type';
-  if requested_type not in ('client', 'coach') then
+  if requested_type is null or requested_type not in ('client', 'coach') then
     return new;
   end if;
 
