@@ -89,11 +89,11 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     const headers = new Headers({
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin",
     });
-    if (origin && ALLOWED_ORIGINS.has(origin)) {
+    if (origin && isAllowedOrigin(origin)) {
       headers.set("Access-Control-Allow-Origin", origin);
     }
     return new Response(null, { status: 204, headers });
