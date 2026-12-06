@@ -104,8 +104,8 @@ Deno.serve(async (request: Request) => {
 
   // Brevo rejects a repeated idempotency key without sending a second copy.
   if (
-    (result?.code === "duplicate_parameter" || sendResponse.status === 409) &&
-    String(result?.message ?? "").toLowerCase().includes("duplicate")
+    result?.code === "duplicate_parameter" ||
+    (sendResponse.status === 409 && String(result?.message ?? "").toLowerCase().includes("duplicate"))
   ) {
     return json({ sent: true, deduplicated: true, messageId: null });
   }
