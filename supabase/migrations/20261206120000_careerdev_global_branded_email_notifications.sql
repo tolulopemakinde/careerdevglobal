@@ -311,7 +311,7 @@ BEGIN
       v_template_id := 5;
       v_message := 'Your CareerDev Global service has been completed.';
     ELSE
-      v_event := 'order_status';
+      v_event := 'order_status_' || replace(lower(NEW.status::text), ' ', '_');
       v_template_id := 4;
       v_message := 'Your request status has been updated to ' || replace(NEW.status::text, '_', ' ') || '.';
     END IF;
@@ -711,6 +711,30 @@ BEGIN
       ELSE
         NULL;
     END CASE;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND NEW.booking_status = 'confirmed'
+     AND NEW.booking_status IS NOT DISTINCT FROM OLD.booking_status
+     AND NEW.requested_start IS DISTINCT FROM OLD.requested_start THEN
+    v_event := 'booking_rescheduled';
+    v_status := 'Rescheduled';
+    IF v_client_email IS NOT NULL THEN
+      PERFORM public.enqueue_careerdev_email(
+        v_event, v_client_email, v_client_first,
+        jsonb_build_object('SERVICE_NAME',v_service,'ORDER_REFERENCE',left(NEW.id::text,8),'STATUS',v_status,'STATUS_MESSAGE','Your '||v_service||' with '||v_coach_name||' has been rescheduled to '||v_when||'.','ORDER_URL','https://www.careerdevglobal.com/client-dashboard'),
+        4, 'booking:'||NEW.id::text||':'||v_event||':client:'||COALESCE(v_client_profile::text,'none')||':'||extract(epoch from NEW.requested_start)::bigint::text,
+        'client','marketplace_booking_requests',NEW.id,NULL,now()
+      );
+    END IF;
+    IF v_coach_email IS NOT NULL THEN
+      PERFORM public.enqueue_careerdev_email(
+        v_event||'_coach', v_coach_email, v_coach_first,
+        jsonb_build_object('SERVICE_NAME',v_service,'ORDER_REFERENCE',left(NEW.id::text,8),'STATUS',v_status,'STATUS_MESSAGE','Your session with '||v_client_name||' has been rescheduled to '||v_when||'.','ORDER_URL','https://www.careerdevglobal.com/coach-dashboard'),
+        4, 'booking:'||NEW.id::text||':'||v_event||':coach:'||COALESCE(v_coach_profile::text,'none')||':'||extract(epoch from NEW.requested_start)::bigint::text,
+        'coach','marketplace_booking_requests',NEW.id,NULL,now()
+      );
+    END IF;
   END IF;
 
   -- Reminders are queued only after confirmation. The existing in-app reminder scheduler is untouched.
