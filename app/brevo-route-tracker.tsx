@@ -21,6 +21,7 @@ export default function BrevoRouteTracker() {
 
   useEffect(() => {
     let active = true;
+    let authEventObserved = false;
     let lastIdentifiedEmail: string | null = null;
 
     const identify = (session: { user?: { email?: string | null } | null } | null) => {
@@ -28,6 +29,7 @@ export default function BrevoRouteTracker() {
       if (!email || email === lastIdentifiedEmail) return;
 
       lastIdentifiedEmail = email;
+      // Brevo's documented queue accepts commands before the async SDK finishes loading.
       window.Brevo = window.Brevo || [];
       window.Brevo.push([
         'identify',
@@ -35,19 +37,16 @@ export default function BrevoRouteTracker() {
       ]);
     };
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) identify(data.session);
-    }).catch(() => {
-      // Tracking failures must never interfere with authentication.
-    });
-
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      authEventObserved = true;
+
       if (event === 'SIGNED_OUT') {
         // Brevo's documented tracker API does not expose an unidentify command.
         lastIdentifiedEmail = null;
         return;
       }
+
       if (
         event === 'INITIAL_SESSION' ||
         event === 'SIGNED_IN' ||
@@ -56,6 +55,13 @@ export default function BrevoRouteTracker() {
       ) {
         identify(session);
       }
+    });
+
+    // Subscribe first so a late getSession response cannot overwrite a newer auth event.
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && !authEventObserved) identify(data.session);
+    }).catch(() => {
+      // Tracking failures must never interfere with authentication.
     });
 
     return () => {
@@ -74,8 +80,8 @@ export default function BrevoRouteTracker() {
     previousPath.current = pathname;
 
     const safePath = pathname
-      .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\/|$)/gi, '/:id')
-      .replace(/\/\d{5,}(?=\/|$)/g, '/:id');
+      .replace(/\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\\/|$)/gi, '/:id')
+      .replace(/\\/\\d{5,}(?=\\/|$)/g, '/:id');
 
     window.Brevo = window.Brevo || [];
     window.Brevo.push([
