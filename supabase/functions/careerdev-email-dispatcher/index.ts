@@ -21,7 +21,7 @@ Deno.serve(async (request: Request) => {
   if (!supabaseUrl || !serviceKey) return json({ error: "Email dispatcher is not configured." }, 503);
 
   const authorization = request.headers.get("Authorization") ?? "";
-  if (!constantTimeEqual(authorization, \`Bearer \${serviceKey}\`)) {
+  if (!constantTimeEqual(authorization, `Bearer ${serviceKey}`)) {
     return json({ error: "Internal service authorization required." }, 401);
   }
 
@@ -46,11 +46,11 @@ Deno.serve(async (request: Request) => {
 
     try {
       const response = await fetch(
-        \`\${supabaseUrl}/functions/v1/careerdev-email-notifications\`,
+        `${supabaseUrl}/functions/v1/careerdev-email-notifications`,
         {
           method: "POST",
           headers: {
-            Authorization: \`Bearer \${serviceKey}\`,
+            Authorization: `Bearer ${serviceKey}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -70,7 +70,7 @@ Deno.serve(async (request: Request) => {
           ...(payload.deduplicated === true ? { deduplicated: true } : {}),
         });
       } else {
-        failure = typeof payload?.error === "string" ? payload.error : \`Email sender returned HTTP \${response.status}.\`;
+        failure = typeof payload?.error === "string" ? payload.error : `Email sender returned HTTP ${response.status}.`;
         results.push({ id: job.id, status: "retry_or_failed" });
       }
     } catch (error) {
