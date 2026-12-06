@@ -273,7 +273,7 @@ GRANT EXECUTE ON FUNCTION public.claim_careerdev_email_jobs(integer,integer) TO 
 GRANT EXECUTE ON FUNCTION public.complete_careerdev_email_job(uuid,uuid,boolean,text,text) TO service_role;
 
 -- The existing cron bearer is an anon JWT, so protect dispatch with a separate Vault-only secret.
-DO $
+DO $secret$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM vault.secrets WHERE name = 'careerdev_email_dispatcher_secret'
@@ -285,7 +285,7 @@ BEGIN
     );
   END IF;
 END;
-$;
+$secret$;
 
 CREATE OR REPLACE FUNCTION public.verify_careerdev_email_dispatcher_secret(p_secret text)
 RETURNS boolean
@@ -305,7 +305,7 @@ REVOKE ALL ON FUNCTION public.verify_careerdev_email_dispatcher_secret(text) FRO
 GRANT EXECUTE ON FUNCTION public.verify_careerdev_email_dispatcher_secret(text) TO service_role;
 
 -- Preserve the existing five-minute job and its gateway JWT, while adding the private dispatcher header.
-DO $
+DO $cronblock$
 DECLARE
   v_job_id bigint;
   v_command text := $cron$
@@ -331,7 +331,7 @@ BEGIN
     PERFORM cron.alter_job(v_job_id, command := v_command);
   END IF;
 END;
-$;
+$cronblock$;
 
 -- Keep the legacy service-order email events, but route them through the same branded queue.
 CREATE OR REPLACE FUNCTION public.queue_careerdev_order_email()
