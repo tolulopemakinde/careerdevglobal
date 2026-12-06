@@ -132,7 +132,9 @@ export default function RoleAuth({ mode, accountType }: Props) {
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setError(error.message);
+        setError(error.code === 'email_not_confirmed' || error.message === 'Email not confirmed'
+          ? 'Please check your email inbox or spam to confirm your email first'
+          : error.message);
       } else {
         // Supabase should reject unverified password logins when Confirm email is
         // enabled. Enforce the same invariant here in case project Auth settings
