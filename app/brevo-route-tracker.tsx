@@ -6,18 +6,13 @@ import { createSupabaseBrowserClient } from '../lib/supabase-browser';
 
 declare global {
   interface Window {
-    Brevo?: Array<unknown> & {
-      identify?: (payload: { identifiers: { email_id: string } }) => void;
-      page?: (name: string, properties: { ma_path: string; ma_url: string; ma_title: string }) => void;
-    };
+    Brevo?: Array<unknown>;
   }
 }
 
 /**
- * Identify authenticated CareerDev Global accounts with Brevo and track
- * subsequent Next.js client-side route changes. The initial document view is
- * recorded automatically by the Brevo SDK installed through Google Tag Manager.
- * Query strings and dynamic identifiers are deliberately excluded from paths.
+ * Identifies signed-in accounts to Brevo and records subsequent Next.js
+ * client-side route views. The Brevo SDK is installed once through GTM.
  */
 export default function BrevoRouteTracker() {
   const pathname = usePathname();
@@ -26,49 +21,47 @@ export default function BrevoRouteTracker() {
 
   useEffect(() => {
     let active = true;
+    let authEventObserved = false;
     let lastIdentifiedEmail: string | null = null;
 
-    const identifyAuthenticatedUser = (session: {
-      user?: { email?: string | null } | null;
-    } | null) => {
+    const identify = (session: { user?: { email?: string | null } | null } | null) => {
       const email = session?.user?.email?.trim().toLowerCase();
-      if (!email) {
-        lastIdentifiedEmail = null;
-        return;
-      }
-      if (email === lastIdentifiedEmail) return;
+      if (!email || email === lastIdentifiedEmail) return;
 
       lastIdentifiedEmail = email;
-      // Queue the call even if GTM has not loaded the SDK yet. The Brevo
-      // loader processes queued commands after initialization.
+      // Brevo's documented queue accepts commands before the async SDK finishes loading.
       window.Brevo = window.Brevo || [];
       window.Brevo.push([
         'identify',
-        {
-          identifiers: {
-            email_id: email,
-          },
-        },
+        { identifiers: { email_id: email } },
       ]);
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) identifyAuthenticatedUser(data.session);
-    }).catch(() => {
-      // Tracking must never interfere with the authenticated application.
-    });
-
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      authEventObserved = true;
+
       if (event === 'SIGNED_OUT') {
-        // Do not identify anonymous activity. Brevo's tracker does not expose
-        // a documented client-side "unidentify" operation.
+        // Brevo's documented tracker API does not expose an unidentify command.
         lastIdentifiedEmail = null;
         return;
       }
-      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        identifyAuthenticatedUser(session);
+
+      if (
+        event === 'INITIAL_SESSION' ||
+        event === 'SIGNED_IN' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
+        identify(session);
       }
+    });
+
+    // Subscribe first so a late getSession response cannot overwrite a newer auth event.
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && !authEventObserved) identify(data.session);
+    }).catch(() => {
+      // Tracking failures must never interfere with authentication.
     });
 
     return () => {
@@ -79,13 +72,10 @@ export default function BrevoRouteTracker() {
 
   useEffect(() => {
     if (!pathname) return;
-
-    // The SDK records the initial document view itself.
     if (previousPath.current === null) {
       previousPath.current = pathname;
       return;
     }
-
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
 
