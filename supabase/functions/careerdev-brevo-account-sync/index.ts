@@ -116,7 +116,7 @@ async function brevoUpsert(
 }
 
 async function buildAttributes(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   profile: Profile,
 ) {
   const email = (profile.email ?? "").trim().toLowerCase();
