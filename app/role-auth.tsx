@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { createSupabaseBrowserClient } from '../lib/supabase-browser';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 export type AccountType = 'client' | 'coach' | 'admin';
 type Props = { mode: 'login' | 'signup'; accountType: AccountType };
@@ -79,6 +80,9 @@ export default function RoleAuth({ mode, accountType }: Props) {
       if (error) {
         setError(error.message);
       } else {
+        if (data.user && (data.session || (data.user.identities?.length ?? 0) > 0)) {
+          trackAnalyticsEvent('sign_up', { account_type: accountType, method: 'email' });
+        }
         if (data.session) {
           if (accountType === 'client') await syncOnboarding('client');
           window.location.href = c.dashboard;
@@ -123,6 +127,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
         } else if (status && status !== 'active') {
           setError('Your CareerDev Global account is not active. Please contact an administrator.');
         } else if (accountType === 'client') {
+          trackAnalyticsEvent('login', { account_type: accountType, method: 'email' });
           await syncOnboarding('client');
           const next = new URLSearchParams(window.location.search).get('next');
           const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : c.dashboard;
@@ -133,12 +138,14 @@ export default function RoleAuth({ mode, accountType }: Props) {
         } else if (accountType === 'admin' && role !== 'admin' && role !== 'staff') {
           setError('This account does not yet have Staff/Admin permissions. Please have a platform administrator assign the appropriate role.');
         } else if (accountType === 'coach' && role === 'coach') {
+          trackAnalyticsEvent('login', { account_type: accountType, method: 'email' });
           // Keep Airtable's operational coach record current for existing applicants too.
           // The sync is idempotent and must not block a successful login.
           await syncOnboarding('coach');
           window.location.href = c.dashboard;
           return;
         } else {
+          trackAnalyticsEvent('login', { account_type: accountType, method: 'email' });
           window.location.href = c.dashboard;
           return;
         }

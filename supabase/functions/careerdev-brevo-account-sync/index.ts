@@ -83,10 +83,10 @@ async function brevoAccountCreatedEvent(job: {
     },
     body: JSON.stringify({
       event_name: job.event_name,
+      event_date: job.account_created_at,
       identifiers: { email_id: job.email },
       event_properties: {
         account_type: job.account_type,
-        account_created_at: job.account_created_at,
         source: "careerdev_global",
       },
     }),
@@ -214,10 +214,21 @@ Deno.serve(async (request: Request) => {
           .select("id,role,full_name,email,phone,country,timezone,status,created_at")
           .eq("id", job.profile_id).maybeSingle();
         if (error) throw new Error("Profile lookup failed.");
-        if (!profile?.email) throw new Error("Profile has no email address.");
+        if (!profile || !profile.email?.trim()) {
+          const reason = !profile ? "Profile no longer exists." : "Profile has no email address.";
+          const { error: finishError } = await admin.rpc("finish_brevo_contact_sync_job", {
+            p_id: job.id,
+            p_error: reason,
+            p_terminal: true,
+          });
+          if (finishError) throw new Error("Unable to mark an incomplete contact record as skipped.");
+          results.push({ id: job.id, status: !profile ? "skipped_missing_profile" : "skipped_missing_email" });
+          continue;
+        }
         const sync = await buildAttributes(admin, profile as Profile);
         await brevoUpsert(profile.email.trim().toLowerCase(), sync.attributes, sync.listIds, sync.unlinkListIds);
-        await admin.rpc("finish_brevo_contact_sync_job", { p_id: job.id, p_error: null });
+        const { error: finishError } = await admin.rpc("finish_brevo_contact_sync_job", { p_id: job.id, p_error: null });
+        if (finishError) throw new Error("Brevo contact was updated but queue completion could not be recorded.");
         results.push({ id: job.id, status: "synced" });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown synchronization error.";
@@ -236,6 +247,22 @@ Deno.serve(async (request: Request) => {
     const accountEventResults: Array<{ id: number; status: string }> = [];
     for (const job of accountEventJobs ?? []) {
       try {
+        const { data: eventProfile, error: eventProfileError } = await admin
+          .from("profiles")
+          .select("role,status")
+          .eq("id", job.user_id)
+          .maybeSingle();
+        if (eventProfileError) throw new Error("Unable to verify the account type for this event.");
+        if (!eventProfile || eventProfile.role !== job.account_type || eventProfile.status !== "active") {
+          const { error: reviewError } = await admin.rpc("finish_brevo_account_event_job", {
+            p_id: job.id,
+            p_status: "review",
+            p_error: "Verified signup metadata did not match an active Client/Coach profile.",
+          });
+          if (reviewError) throw new Error("Unable to flag an account-type mismatch for manual review.");
+          accountEventResults.push({ id: job.id, status: "manual_review_account_mismatch" });
+          continue;
+        }
         await brevoAccountCreatedEvent(job);
         const { error: finishError } = await admin.rpc("finish_brevo_account_event_job", {
           p_id: job.id,

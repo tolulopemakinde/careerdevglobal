@@ -10,7 +10,7 @@ create table if not exists public.brevo_contact_sync_queue (
   profile_id uuid not null,
   event_source text not null default 'profile',
   status text not null default 'pending'
-    check (status in ('pending','processing','synced','retry')),
+    check (status in ('pending','processing','synced','retry','skipped')),
   attempts integer not null default 0 check (attempts >= 0),
   available_at timestamptz not null default now(),
   lease_expires_at timestamptz,
@@ -165,7 +165,11 @@ as $$
   returning q.*;
 $$;
 
-create or replace function public.finish_brevo_contact_sync_job(p_id bigint, p_error text default null)
+create or replace function public.finish_brevo_contact_sync_job(
+  p_id bigint,
+  p_error text default null,
+  p_terminal boolean default false
+)
 returns void
 language plpgsql
 security definer
@@ -173,10 +177,10 @@ set search_path = ''
 as $$
 begin
   update public.brevo_contact_sync_queue
-  set status = case when p_error is null then 'synced' else 'retry' end,
+  set status = case when p_error is null then 'synced' when p_terminal then 'skipped' else 'retry' end,
       lease_expires_at = null,
       last_error = case when p_error is null then null else left(p_error, 1000) end,
-      available_at = case when p_error is null then available_at
+      available_at = case when p_error is null or p_terminal then available_at
         else now() + make_interval(mins => least(60, greatest(2, attempts * 5))) end,
       updated_at = now()
   where id = p_id;
@@ -184,9 +188,9 @@ end;
 $$;
 
 revoke all on function public.claim_brevo_contact_sync_jobs(integer) from public, anon, authenticated;
-revoke all on function public.finish_brevo_contact_sync_job(bigint, text) from public, anon, authenticated;
+revoke all on function public.finish_brevo_contact_sync_job(bigint, text, boolean) from public, anon, authenticated;
 grant execute on function public.claim_brevo_contact_sync_jobs(integer) to service_role;
-grant execute on function public.finish_brevo_contact_sync_job(bigint, text) to service_role;
+grant execute on function public.finish_brevo_contact_sync_job(bigint, text, boolean) to service_role;
 
 comment on table public.brevo_contact_sync_queue is
   'Durable, service-role-only queue for syncing CareerDev Global account attributes to Brevo. No email sending or marketing consent changes.';

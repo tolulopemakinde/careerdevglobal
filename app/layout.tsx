@@ -9,6 +9,7 @@ import SiteHeader from "./components/site-header";
 import SiteFooter from "./components/site-footer";
 import PwaInstallPrompt from "./pwa-install-prompt";
 import SiteMotion from "./components/site-motion";
+import AnalyticsClickTracker from "./analytics-click-tracker";
 
 const SITE_URL = "https://www.careerdevglobal.com";
 
@@ -65,10 +66,31 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <head>
+        {/* Google Tag Manager */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+              })(window,document,'script','dataLayer','GTM-TSXWB78Z');`,
+          }}
+        />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
       </head>
       <body>
+        {/* Google Tag Manager (noscript) */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-TSXWB78Z"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+            title="Google Tag Manager"
+          />
+        </noscript>
         <a className="skip-link" href="#services">Skip to content</a>
+        <AnalyticsClickTracker />
         <SiteHeader />
         <NavigationEnhancements />
         <SiteMotion />

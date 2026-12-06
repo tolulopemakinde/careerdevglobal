@@ -7,19 +7,16 @@ export default function robots(): MetadataRoute.Robots {
     rules: [{
       userAgent: "*",
       allow: "/",
+      // These public-facing account and sign-in routes carry page-level noindex
+      // metadata. They must remain crawlable so Google can read that directive.
+      // Robots exclusions below are reserved for private application areas.
       disallow: [
         "/admin/",
         "/staff/",
-        "/account/",
         "/client-dashboard",
         "/coach-dashboard",
         "/reports/",
         "/auth/",
-        "/login",
-        "/signup",
-        "/client/signup",
-        "/coach/login",
-        "/coach/signup",
       ],
     }],
     sitemap: `${SITE_URL}/sitemap.xml`,
