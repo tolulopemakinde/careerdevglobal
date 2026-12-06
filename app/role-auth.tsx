@@ -119,6 +119,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
         if (roleError) {
           setError('Signed in, but CareerDev Global could not verify your account permissions. ' + roleError.message);
         } else if (accountType === 'coach' && requestedAccountType === 'coach' && role !== 'coach') {
+          await dispatchBrevoRegistrationEvent(supabase);
           window.location.href = '/coach-account';
           return;
         } else if (accountType === 'coach' && role === 'coach' && status !== 'active') {
@@ -128,6 +129,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
           setError('Your CareerDev Global account is not active. Please contact an administrator.');
         } else if (accountType === 'client') {
           trackAnalyticsEvent('login', { account_type: accountType, method: 'email' });
+          await dispatchBrevoRegistrationEvent(supabase);
           await syncOnboarding('client');
           const next = new URLSearchParams(window.location.search).get('next');
           const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : c.dashboard;
@@ -139,6 +141,7 @@ export default function RoleAuth({ mode, accountType }: Props) {
           setError('This account does not yet have Staff/Admin permissions. Please have a platform administrator assign the appropriate role.');
         } else if (accountType === 'coach' && role === 'coach') {
           trackAnalyticsEvent('login', { account_type: accountType, method: 'email' });
+          await dispatchBrevoRegistrationEvent(supabase);
           // Keep Airtable's operational coach record current for existing applicants too.
           // The sync is idempotent and must not block a successful login.
           await syncOnboarding('coach');
