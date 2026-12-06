@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../lib/supabase-browser';
+import { dispatchBrevoRegistrationEvent } from '../../lib/brevo-registration';
 
 const SUPABASE_AUTH_ORIGIN = 'https://ufmhrmzumqkjvaezrmxf.supabase.co';
 
@@ -128,6 +129,10 @@ export default function ConfirmSignupPage() {
       setBusy(false);
       return;
     }
+
+    // Registration events are emitted only after Supabase confirms the email
+    // and the CareerDev Global profile has been synchronized.
+    await dispatchBrevoRegistrationEvent(supabase);
 
     // New coach accounts intentionally remain client-role until an administrator
     // approves the coach application. The approval RPC performs the protected role change.

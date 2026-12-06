@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '../../../lib/supabase-browser';
+import { dispatchBrevoRegistrationEvent } from '../../../lib/brevo-registration';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -86,6 +87,10 @@ export default function AuthCallbackPage() {
         if (mounted) setError('Your email was verified, but your account profile could not be synchronized. Please sign in and contact support if the problem continues.');
         return;
       }
+
+      // Registration events are emitted only after Supabase confirms the email
+      // and the CareerDev Global profile has been synchronized.
+      await dispatchBrevoRegistrationEvent(supabase);
 
       // Coach applications remain client-role until administrator approval.
       // admin_review_coach_application performs the protected role promotion.
