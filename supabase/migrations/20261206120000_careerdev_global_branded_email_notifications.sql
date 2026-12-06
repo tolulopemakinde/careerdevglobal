@@ -539,6 +539,12 @@ BEGIN
     WHEN 'active' THEN
       v_status := 'Active';
       v_message := 'Your coach profile is now active in the CareerDev Global marketplace and can be discovered by eligible clients.';
+    WHEN 'pending_activation' THEN
+      v_status := 'Pending activation';
+      v_message := 'Your coach profile has been approved and is awaiting final marketplace activation checks.';
+    WHEN 'inactive' THEN
+      v_status := 'Inactive';
+      v_message := 'Your coach marketplace profile is currently inactive. Sign in or contact CareerDev Global support if you need assistance.';
     WHEN 'paused' THEN
       v_status := 'Paused';
       v_message := 'Your coach marketplace profile has been paused. Sign in to review your account or contact support if you need help.';
@@ -986,7 +992,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.status NOT IN ('paid','failed') THEN
+  IF NEW.status NOT IN ('paid','failed','reversed') THEN
     RETURN NEW;
   END IF;
 
@@ -995,10 +1001,15 @@ BEGIN
   FROM public.coaches c JOIN public.profiles p ON p.id = c.profile_id
   WHERE c.id = NEW.coach_id;
 
-  v_event := CASE WHEN NEW.status = 'paid' THEN 'coach_payout_paid' ELSE 'coach_payout_failed' END;
+  v_event := CASE
+    WHEN NEW.status = 'paid' THEN 'coach_payout_paid'
+    WHEN NEW.status = 'reversed' THEN 'coach_payout_reversed'
+    ELSE 'coach_payout_failed'
+  END;
   v_status := initcap(NEW.status);
   v_message := CASE
     WHEN NEW.status = 'paid' THEN 'Your CareerDev Global coach payout has been processed.'
+    WHEN NEW.status = 'reversed' THEN 'The payment provider reversed this coach payout. Please review your payout details or contact CareerDev Global support.'
     ELSE 'Your CareerDev Global coach payout could not be completed. Please review your payout details or contact support.'
   END;
 
@@ -1011,14 +1022,14 @@ BEGIN
     );
   END IF;
 
-  IF NEW.status = 'failed' THEN
+  IF NEW.status IN ('failed','reversed') THEN
     FOR v_admin IN
       SELECT id,email,full_name FROM public.profiles
       WHERE role::text IN ('admin','staff') AND status='active' AND email IS NOT NULL
     LOOP
       PERFORM public.enqueue_careerdev_email(
         'admin_payout_failed',v_admin.email,split_part(COALESCE(v_admin.full_name,'Administrator'),' ',1),
-        jsonb_build_object('SERVICE_NAME','Coach payout','ORDER_REFERENCE',left(NEW.id::text,8),'STATUS','Failed','STATUS_MESSAGE','A coach payout failed. Please review the payout record and provider response.','ORDER_URL','https://www.careerdevglobal.com/admin'),
+        jsonb_build_object('SERVICE_NAME','Coach payout','ORDER_REFERENCE',left(NEW.id::text,8),'STATUS','Failed','STATUS_MESSAGE','A coach payout failed or was reversed. Please review the payout record and provider response.','ORDER_URL','https://www.careerdevglobal.com/admin'),
         4,'admin-payout-failed:'||NEW.id::text||':'||v_admin.id::text||':'||v_stamp,
         'admin','marketplace_payouts',NEW.id,NULL,now()
       );
@@ -1053,7 +1064,8 @@ BEGIN
   FROM auth.users u
   WHERE u.id = NEW.id;
 
-  IF v_requested_role NOT IN ('client','coach') THEN
+  -- Coach applications already generate a dedicated Admin alert; avoid a second registration alert.
+  IF v_requested_role IS DISTINCT FROM 'client' THEN
     RETURN NEW;
   END IF;
 
