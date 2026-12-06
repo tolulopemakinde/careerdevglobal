@@ -58,7 +58,13 @@ async function brevoUpsert(email: string, attributes: Record<string, string | bo
   const response = await fetch("https://api.brevo.com/v3/contacts", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ email, attributes, listIds, unlinkListIds, updateEnabled: true }),
+    body: JSON.stringify({
+      email,
+      attributes,
+      ...(listIds.length ? { listIds } : {}),
+      ...(unlinkListIds.length ? { unlinkListIds } : {}),
+      updateEnabled: true,
+    }),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) {
