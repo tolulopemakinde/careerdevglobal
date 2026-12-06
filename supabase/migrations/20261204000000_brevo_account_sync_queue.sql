@@ -1,7 +1,7 @@
 -- CareerDev Global: durable Supabase -> Brevo contact sync queue.
 -- This migration is intentionally additive. It does not send email, grant consent,
--- or delete contacts from Brevo. The worker uses explicit Auth metadata consent to
--- manage existing Client (list 4) and Coach (list 5) memberships.
+-- or delete contacts from Brevo. Contact sync updates attributes only; verified
+-- account-created handoff workflows manage operational Client (list 4) and Coach (list 5) enrollment.
 
 create schema if not exists private;
 
