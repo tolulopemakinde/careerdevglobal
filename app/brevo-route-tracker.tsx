@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { createSupabaseBrowserClient } from '../lib/supabase-browser';
 
 declare global {
   interface Window {
@@ -10,14 +11,68 @@ declare global {
 }
 
 /**
- * Brevo tracks the initial document view automatically. Next.js client-side
- * navigation does not reload the document, so report subsequent route changes
- * with the documented "page" command. Query strings and dynamic identifiers
- * are deliberately excluded from page metadata.
+ * Identify authenticated CareerDev Global accounts with Brevo and track
+ * subsequent Next.js client-side route changes. The initial document view is
+ * recorded automatically by the Brevo SDK installed through Google Tag Manager.
+ * Query strings and dynamic identifiers are deliberately excluded from paths.
  */
 export default function BrevoRouteTracker() {
   const pathname = usePathname();
   const previousPath = useRef<string | null>(null);
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+
+  useEffect(() => {
+    let active = true;
+    let lastIdentifiedEmail: string | null = null;
+
+    const identifyAuthenticatedUser = (session: {
+      user?: { email?: string | null } | null;
+    } | null) => {
+      const email = session?.user?.email?.trim().toLowerCase();
+      if (!email) {
+        lastIdentifiedEmail = null;
+        return;
+      }
+      if (email === lastIdentifiedEmail) return;
+
+      lastIdentifiedEmail = email;
+      // Queue the call even if GTM has not loaded the SDK yet. The Brevo
+      // loader processes queued commands after initialization.
+      window.Brevo = window.Brevo || [];
+      window.Brevo.push([
+        'identify',
+        {
+          identifiers: {
+            email_id: email,
+          },
+        },
+      ]);
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) identifyAuthenticatedUser(data.session);
+    }).catch(() => {
+      // Tracking must never interfere with the authenticated application.
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT') {
+        // Do not identify anonymous activity. Brevo's tracker does not expose
+        // a documented client-side "unidentify" operation.
+        lastIdentifiedEmail = null;
+        return;
+      }
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        identifyAuthenticatedUser(session);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   useEffect(() => {
     if (!pathname) return;
