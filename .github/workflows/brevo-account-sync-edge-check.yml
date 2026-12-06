@@ -39,4 +39,4 @@ jobs:
             git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
           fi
       - name: Type check
-        run: deno check supabase/functions/careerdev-brevo-account-sync/index.ts
+        run: deno check --config supabase/functions/careerdev-brevo-account-sync/deno.json supabase/functions/careerdev-brevo-account-sync/index.ts
