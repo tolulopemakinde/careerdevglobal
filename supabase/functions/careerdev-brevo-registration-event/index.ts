@@ -6,6 +6,19 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.careerdevglobal.com",
   "http://localhost:3000",
 ]);
+
+function isAllowedOrigin(origin?: string): boolean {
+  if (!origin) return true;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  // Permit only this Vercel project's preview domains, not arbitrary vercel.app sites.
+  try {
+    const url = new URL(origin);
+    return url.protocol === "https:" &&
+      /^careerdevglobal(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
 const OUTBOX = "brevo_registration_event_outbox";
 const BREVO_BASE = "https://api.brevo.com/v3";
 
@@ -23,7 +36,7 @@ function json(body: unknown, status = 200, origin?: string) {
     "Cache-Control": "no-store",
     "Vary": "Origin",
   });
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
   }
   return new Response(JSON.stringify(body), { status, headers });
@@ -86,7 +99,7 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers });
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403, origin);
 
   const authorization = request.headers.get("Authorization") ?? "";
   if (!/^Bearer\s+.+/i.test(authorization)) {
