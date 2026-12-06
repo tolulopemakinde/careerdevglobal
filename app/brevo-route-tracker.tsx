@@ -93,13 +93,15 @@ export default function BrevoRouteTracker() {
       .replace(/\/\d{5,}(?=\/|$)/g, '/:id');
 
     window.Brevo = window.Brevo || [];
-    window.Brevo.push(() => {
-      window.Brevo?.page?.(safePath, {
+    window.Brevo.push([
+      'page',
+      safePath,
+      {
         ma_path: safePath,
         ma_url: window.location.origin + safePath,
         ma_title: document.title,
-      });
-    });
+      },
+    ]);
   }, [pathname]);
 
   return null;
