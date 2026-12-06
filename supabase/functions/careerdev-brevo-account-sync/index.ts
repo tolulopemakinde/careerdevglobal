@@ -49,7 +49,7 @@ async function requireCaller(token: string, apiKey: string, allowedRoles: string
   const { data: profile, error: profileError } = await admin
     .from("profiles").select("role,status").eq("id", data.user.id).maybeSingle();
   if (profileError || !profile || !allowedRoles.includes(profile.role) || profile.status !== "active") {
-    throw new Error("ADMIN_REQUIRED");
+    throw new Error(allowedRoles.includes("client") ? "EMAIL_CONSENT_ROLE_REQUIRED" : "ADMIN_REQUIRED");
   }
   return { service: false, userId: data.user.id, role: profile.role as string };
 }
@@ -134,13 +134,13 @@ Deno.serve(async (request: Request) => {
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !TRUSTED_PROJECT_KEY || !BREVO_API_KEY) {
+  const body = await request.json().catch(() => ({}));
+  const mode = body?.mode;
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !TRUSTED_PROJECT_KEY || (mode !== "update_consent" && !BREVO_API_KEY)) {
     return json({ error: "Account synchronization is not configured." }, 503, origin);
   }
 
   try {
-    const body = await request.json().catch(() => ({}));
-    const mode = body?.mode;
     if (mode !== "dry_run" && mode !== "process_queue" && mode !== "update_consent") {
       return json({ error: "A valid synchronization mode is required." }, 400, origin);
     }
@@ -200,8 +200,8 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected error.";
     const status = message === "AUTH_REQUIRED" || message === "INVALID_SESSION" ? 401 :
-      message === "ADMIN_REQUIRED" ? 403 : 500;
+      message === "ADMIN_REQUIRED" || message === "EMAIL_CONSENT_ROLE_REQUIRED" ? 403 : 500;
     return json({ error: status === 401 ? "Valid authentication is required." :
-      status === 403 ? "Active staff or administrator access is required." : "Contact synchronization failed." }, status, origin);
+      status === 403 ? (message === "EMAIL_CONSENT_ROLE_REQUIRED" ? "An active Client or Coach account is required." : "Active staff or administrator access is required.") : "Contact synchronization failed." }, status, origin);
   }
 });
