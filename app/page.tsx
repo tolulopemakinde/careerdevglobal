@@ -146,6 +146,13 @@ export default function Home() {
       </section>
       <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
       <style>{`
+        /* Keep the two audience/service section statements aligned on one line above mobile. */
+        #services > .container > h2,
+        #who-we-serve-title { max-width: none; font-size: clamp(20px, 2.7vw, 32px); line-height: 1.2; white-space: nowrap; }
+        @media (max-width: 760px) {
+          #services > .container > h2,
+          #who-we-serve-title { font-size: clamp(21px, 5.6vw, 28px); white-space: normal; }
+        }
         .who-we-serve { background: linear-gradient(135deg, #f3f9ff 0%, #e7f3ff 48%, #f5fbff 100%); }
         .who-we-serve-heading { max-width: 760px; }
         .who-we-serve-heading h2 { color: #022055; }
