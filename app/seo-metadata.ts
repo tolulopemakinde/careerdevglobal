@@ -80,17 +80,10 @@ type CoachDirectoryEntry = {
   bio?: string | null;
 };
 
-type CoachOffering = { id?: string; title?: string | null };
-type PublicCoachProfile = { offerings?: CoachOffering[] };
-
 export async function coachProfileMetadata(
-  { params, searchParams }: {
-    params: Promise<{ coachId: string }>;
-    searchParams: Promise<{ offering?: string | string[] }>;
-  },
+  { params }: { params: Promise<{ coachId: string }> },
 ): Promise<Metadata> {
-  const [{ coachId }, query] = await Promise.all([params, searchParams]);
-  const requestedOffering = Array.isArray(query.offering) ? query.offering[0] : query.offering;
+  const { coachId } = await params;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://ufmhrmzumqkjvaezrmxf.supabase.co";
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_8lIUCYbLzqp69RpZmE8ktA_56-doCVl";
   let coach: CoachDirectoryEntry | undefined;
@@ -115,32 +108,8 @@ export async function coachProfileMetadata(
   }
 
   const name = coach?.display_name?.trim();
-  let offeringTitle: string | undefined;
-  if (requestedOffering) {
-    try {
-      const response = await fetch(`${url}/rest/v1/rpc/get_public_coach_profile`, {
-        method: "POST",
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ p_coach_id: coachId }),
-        cache: "no-store",
-      });
-      if (response.ok) {
-        const result = await response.json() as PublicCoachProfile | PublicCoachProfile[];
-        const profile = Array.isArray(result) ? result[0] : result;
-        offeringTitle = profile?.offerings?.find((offering) => offering.id === requestedOffering)?.title?.trim();
-      }
-    } catch {
-      // Retain the coach-specific title if offering details are unavailable.
-    }
-  }
   const title = name
-    ? offeringTitle
-      ? `${name.slice(0, 18)} | ${offeringTitle.slice(0, 28)} | CareerDev Global`
-      : `${name.slice(0, 22)} | Career Coach | CareerDev Global`
+    ? `${name.slice(0, 22)} | Career Coach | CareerDev Global`
     : "Career Coach Profile | CareerDev Global";
   const description = (coach?.bio || coach?.headline ||
     "Explore a verified coach's professional background, coaching expertise and available CareerDev Global services.")
