@@ -148,7 +148,6 @@ export default function Home() {
       <style>{`
         .who-we-serve { background: linear-gradient(135deg, #f3f9ff 0%, #e7f3ff 48%, #f5fbff 100%); }
         .who-we-serve-heading { max-width: 760px; }
-        .who-we-serve-heading .eyebrow { color: #1764df; letter-spacing: .16em; font-size: 12px; }
         .who-we-serve-heading h2 { color: #022055; }
         .who-we-serve-intro { max-width: 700px; margin: -8px 0 0; color: #526985; font-size: 17px; line-height: 1.7; }
         .who-we-serve-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 34px; }
