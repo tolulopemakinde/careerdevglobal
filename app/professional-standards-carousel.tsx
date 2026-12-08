@@ -18,7 +18,7 @@ export default function ProfessionalStandardsCarousel() {
         <div className="standards-viewport" aria-label="Professional bodies CareerDev Global aligns its practice with">
           <div className="standards-track">
             {items.map((standard, index) => (
-              <a className="standard-logo" href={standard.href} target="_blank" rel="noreferrer" aria-label={`${standard.name} — official website`} key={`${standard.short}-${index}`}>
+              <a className="standard-logo" href={standard.href} target="_blank" rel="noreferrer" aria-label={`${standard.name} — official website`} aria-hidden={index >= standards.length ? true : undefined} tabIndex={index >= standards.length ? -1 : 0} key={`${standard.short}-${index}`}>
                 <span className="standard-mark" aria-hidden="true">{standard.short}</span>
                 <span className="standard-name">{standard.name}</span>
               </a>
