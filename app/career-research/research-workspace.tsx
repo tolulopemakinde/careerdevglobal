@@ -203,7 +203,7 @@ export default function CareerResearchWorkspace() {
     { label: "Development focus", value: profile?.development_gaps_summary || "" },
   ].filter(item => item.value.trim());
 
-  if (loading) return <main className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h1>Career Research</h1><p role="status">Loading your Career Research workspace…</p></div></section></main>;
+  if (loading) return <main id="career-research-workspace" className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h1>Career Research</h1><p role="status">Loading your Career Research workspace…</p></div></section></main>;
   if (!role) return <main className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h1>Career Research</h1><p role="status">{message || "Sign in to continue."}</p><a className="ci-primary" href="/account">Sign in →</a></div></section></main>;
   if (!allowed) return <main className="ci-page cr-page"><nav className="ci-subnav"><div className="ci-container ci-subnav-inner"><a href="/career-intelligence">← Career Intelligence</a><a href="/agents">All AI Agents</a></div></nav><section className="ci-section"><div className="ci-container"><h1>Career Research access</h1><p>{message || "Career Research requires an active plan that includes this AI Agent. Staff and Admin can use it for testing."}</p><a className="ci-primary" href="/pricing">Review available plans →</a></div></section></main>;
 
@@ -212,13 +212,6 @@ export default function CareerResearchWorkspace() {
       <nav className="ci-subnav" aria-label="Career Research navigation">
         <div className="ci-container ci-subnav-inner"><a href="/career-intelligence">← Career Intelligence Platform</a><div><a href="/career-intelligence#profile">Your Profile</a><a href="/agents">All AI Agents</a></div></div>
       </nav>
-      <header className="ci-hero">
-        <div className="ci-container ci-hero-grid">
-          <div><div className="ci-kicker">CAREERDEV GLOBAL · LIVE CAREER RESEARCH</div><h1>Explore the role, industry, or company behind your next move.</h1><p>Search the web for current career information, then connect the findings to your saved Career Intelligence Profile and goals.</p><div className="ci-trust"><span>✓ Live web research</span><span>✓ Profile-aware insights</span><span>✓ Source-linked findings</span></div></div>
-          <aside className="ci-hero-panel" aria-label="Career Research workflow"><div className="ci-panel-label">RESEARCH WORKFLOW</div><div className="ci-panel-title">Search. Personalize. Refine.</div><div className="ci-journey"><span>Web</span><b>→</b><span>Profile</span><b>→</b><span>Questions</span></div><div className="ci-panel-metrics"><div><strong>01</strong><small>Search</small></div><div><strong>02</strong><small>Connect</small></div><div><strong>03</strong><small>Refine</small></div></div></aside>
-        </div>
-      </header>
-
       <section className="ci-section soft cr-input-section"><div className="ci-container">
         <div className="ci-section-heading"><span>01</span><div><div className="ci-overline">SET YOUR RESEARCH FOCUS</div><h2>What do you want to understand?</h2><p>Use saved career context or adjust the search for a role, industry, company, or location.</p></div></div>
         <div className="ci-card cr-research-card">
