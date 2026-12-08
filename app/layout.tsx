@@ -50,7 +50,9 @@ const organizationSchema = {
       url: SITE_URL,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/F1.png` },
       slogan: "Unleashing Your Potential",
-      description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence."
+      description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
+      knowsAbout: ["Career development", "Career coaching", "Leadership development", "Career intelligence", "Talent mobility", "Workforce development", "Employability"],
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "hello@careerdevglobal.com", availableLanguage: ["English"] }
     },
     {
       "@type": "WebSite",
@@ -58,7 +60,8 @@ const organizationSchema = {
       url: SITE_URL,
       name: "CareerDev Global",
       description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
-      publisher: { "@id": `${SITE_URL}/#organization` },\n      inLanguage: "en"
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      inLanguage: "en"
     }
   ]
 };
