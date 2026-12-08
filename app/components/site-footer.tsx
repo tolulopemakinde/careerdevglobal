@@ -12,7 +12,7 @@ export default function SiteFooter() {
       <style>{`
         .site-footer { background:#f1f3f5 !important; color:#001e54 !important; }
         .site-footer .site-footer-intro, .site-footer .site-footer-bottom, .site-footer .site-footer-bottom p { color:#001e54 !important; }
-        .site-footer .site-footer-group h3 { color:#003b95 !important; }
+        .site-footer .site-footer-group h2 { color:#003b95 !important; }
         .site-footer nav.site-footer-links a { color:#000000 !important; }
         .site-footer nav.site-footer-links a:hover, .site-footer nav.site-footer-links a:focus-visible { color:#000000 !important; }
         .site-footer nav.site-footer-links { display:grid !important; align-items:stretch !important; gap:10px !important; font-size:14px !important; }
@@ -28,7 +28,7 @@ export default function SiteFooter() {
           <Image className="site-footer-logo" src="/S2.svg" alt="CareerDev Global — Unleashing Your Potential" width={12618} height={4258} sizes="(max-width: 420px) 225px, (max-width: 700px) 250px, (max-width: 1100px) 230px, 280px" />
         </div></div>
         <p className="site-footer-intro">Career development, coaching, leadership development and global talent mobility — powered by human expertise and responsible AI-enabled career intelligence.</p>
-        <div className="site-footer-grid">{footerGroups.map((group) => <div className="site-footer-group" key={group.title}><h3>{group.title}</h3><nav className="site-footer-links" aria-label={group.title}>{group.links.map(([label, href]) => href.startsWith("mailto:") ? <a key={label} href={href}>{label}</a> : <Link key={label} href={href}>{label}</Link>)}</nav></div>)}</div>
+        <div className="site-footer-grid">{footerGroups.map((group) => <div className="site-footer-group" key={group.title}><h2>{group.title}</h2><nav className="site-footer-links" aria-label={group.title}>{group.links.map(([label, href]) => href.startsWith("mailto:") ? <a key={label} href={href}>{label}</a> : <Link key={label} href={href}>{label}</Link>)}</nav></div>)}</div>
         <div className="site-footer-bottom"><p>© {new Date().getFullYear()} CareerDev Global. All rights reserved.</p><p><strong>Disclaimer:</strong> Practice informed by relevant professional competency and ethical frameworks. Framework alignment does not by itself imply membership, accreditation, certification, endorsement or formal affiliation.</p></div>
       </div>
     </footer>
