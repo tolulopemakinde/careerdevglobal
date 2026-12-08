@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Help Center | CareerDev Global",
+  title: "Help Centre | CareerDev Global",
   description: "Learn how clients and coaches can use CareerDev Global, its features and responsible AI tools.",
 };
 
@@ -28,7 +28,7 @@ const helpGroups = [
       ["What happens after an AI Agent gives me a result?", "Read the result and check that it reflects your situation. If you are using CareerDev Global as a client, you can use the result to understand your options and then proceed to find a suitable coach or professional when you want personalised human guidance. Coaches can review and refine AI-generated drafts before using them with a client."],
       ["Do I need human approval before an AI Agent can complete its task?", "Not for every AI-assisted task. CareerDev Global AI Agents can analyse supplied information, prepare drafts, suggest services or available pricing information, and identify missing information. Human review remains important before high-impact recommendations, professional advice or client-facing decisions are relied upon."],
       ["What information should I give an AI Agent?", "Give the agent information that is relevant to the task, such as your career goal, target role, experience, education, skills, interests, constraints, preferences or the opportunity you are considering. Be accurate, avoid unnecessary sensitive information, and provide missing details when the agent asks for them."],
-      ["Where can I find career resources?", "Use the Career Insights, Help Center and FAQ resources for practical guidance. Additional resources may become available as CareerDev Global expands its learning and career-support ecosystem."],
+      ["Where can I find career resources?", "Use the Career Insights, Help Centre and FAQ resources for practical guidance. Additional resources may become available as CareerDev Global expands its learning and career-support ecosystem."],
     ],
   },
   {
@@ -80,10 +80,10 @@ export default function HelpCenterPage() {
   return (
     <main className="faq-page">
       <section className="faq-hero help-hero">
-        <span>CAREERDEV GLOBAL HELP CENTER</span>
+        <span>CAREERDEV GLOBAL HELP CENTRE</span>
         <h1>How can we help?</h1>
         <p>Clear, practical guidance for clients and coaches using CareerDev Global, its features and AI-enabled career intelligence.</p>
-        <div className="help-search" role="search" aria-label="Help Center search">
+        <div className="help-search" role="search" aria-label="Help Centre search">
           <span aria-hidden="true">⌕</span>
           <input aria-label="Search help topics" placeholder="Search help topics..." />
           <span className="search-hint">Try “coach”, “CV”, or “AI”</span>
@@ -91,7 +91,7 @@ export default function HelpCenterPage() {
       </section>
 
       <div className="faq-layout">
-        <aside className="faq-nav" aria-label="Help Center sections">
+        <aside className="faq-nav" aria-label="Help Centre sections">
           {helpGroups.map((group) => <a key={group.id} href={`#${group.id}`}>{group.title}</a>)}
         </aside>
 
