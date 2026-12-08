@@ -12,6 +12,53 @@ const services = [
   ["Career Education & Research", "Practical learning, events and evidence that improve education-to-work transitions.", "🎓"],
 ];
 
+const audiences = [
+  {
+    title: "Professionals",
+    description: "Advance your career, strengthen your professional brand, navigate career transitions and access opportunities across borders.",
+    icon: (
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="15" r="7" />
+        <path d="M10 39c0-8 5.8-13 14-13s14 5 14 13M8 39h32" />
+        <path d="m34 10 3 3 5-5" />
+      </svg>
+    ),
+  },
+  {
+    title: "Students & Graduates",
+    description: "Discover your strengths, explore career pathways, build employability skills and prepare confidently for the world of work.",
+    icon: (
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="m4 17 20-10 20 10-20 10L4 17Z" />
+        <path d="M12 21v11c7 6 17 6 24 0V21M44 18v13" />
+        <path d="M18 28v5M30 28v5" />
+      </svg>
+    ),
+  },
+  {
+    title: "Coaches & Career Professionals",
+    description: "Showcase your expertise, connect with clients, deliver professional services and grow your coaching practice.",
+    icon: (
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="18" cy="15" r="7" />
+        <path d="M5 39c0-8 5-13 13-13 4 0 7 1 9 4" />
+        <circle cx="34" cy="29" r="8" />
+        <path d="M34 25v8M30 29h8" />
+      </svg>
+    ),
+  },
+  {
+    title: "Organisations & Institutions",
+    description: "Strengthen workforce capabilities, improve employability outcomes and develop the talent your organisation needs.",
+    icon: (
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M6 40h36M10 40V17h28v23M17 17V8h14v9" />
+        <path d="M17 24h4M27 24h4M17 31h4M27 31h4M21 40v-5h6v5" />
+      </svg>
+    ),
+  },
+];
+
 function GlobalOpportunityNetwork() {
   return (
     <div className="global-network" aria-hidden="true">
@@ -70,6 +117,24 @@ export default function Home() {
           <div className="grid">{services.map(([title, text, icon], index) => <article className="card motion-reveal" style={{ "--motion-index": index } as React.CSSProperties} key={title}><div className="service-icon" aria-hidden="true">{icon}</div><h3>{title}</h3><p>{text}</p></article>)}</div>
         </div>
       </section>
+      <section className="section who-we-serve" id="who-we-serve" aria-labelledby="who-we-serve-title">
+        <div className="container">
+          <div className="who-we-serve-heading">
+            <p className="eyebrow motion-reveal">WHO WE SERVE</p>
+            <h2 className="motion-reveal" id="who-we-serve-title">Career growth for every stage and ambition.</h2>
+            <p className="who-we-serve-intro motion-reveal">We support individuals and organisations to develop talent, unlock potential and create opportunities that move careers forward.</p>
+          </div>
+          <div className="who-we-serve-grid">
+            {audiences.map((audience, index) => (
+              <article className="who-we-serve-card motion-reveal" style={{ "--motion-index": index } as React.CSSProperties} key={audience.title}>
+                <div className="who-we-serve-icon">{audience.icon}</div>
+                <h3>{audience.title}</h3>
+                <p>{audience.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
       <section className="section muted" id="coaching">
         <div className="container split">
           <div className="motion-reveal"><p className="eyebrow">CAREERDEV GLOBAL COACH NETWORK</p><h2>Find the right coach for your journey.</h2><p>Browse approved coaches by specialty, experience, language, client type and availability. Clients remain in control of their final coach choice, supported by intelligent matching.</p><a className="button primary" href="/coach-matching">Find a coach</a></div>
@@ -80,6 +145,23 @@ export default function Home() {
         <div className="container about-grid"><div className="motion-reveal"><p className="eyebrow">OUR APPROACH</p><h2>People first. Intelligence powered.</h2></div><div className="motion-reveal"><p>CareerDev Global combines experienced career and leadership professionals with an AI-enabled infrastructure designed to organise insight, research opportunities and support better decisions.</p><p className="small-note">AI assists with analysis, research and drafting. Human professionals remain responsible for high-impact recommendations and client-facing decisions.</p></div></div>
       </section>
       <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
+      <style>{`
+        .who-we-serve { background: linear-gradient(135deg, #f3f9ff 0%, #e7f3ff 48%, #f5fbff 100%); }
+        .who-we-serve-heading { max-width: 760px; }
+        .who-we-serve-heading .eyebrow { color: #1764df; letter-spacing: .16em; font-size: 12px; }
+        .who-we-serve-heading h2 { color: #022055; }
+        .who-we-serve-intro { max-width: 700px; margin: -8px 0 0; color: #526985; font-size: 17px; line-height: 1.7; }
+        .who-we-serve-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 34px; }
+        .who-we-serve-card { min-height: 265px; padding: 26px 22px; border: 1px solid #c9def2; border-radius: 22px; background: linear-gradient(155deg, rgba(255,255,255,.98) 0%, rgba(237,246,255,.96) 100%); box-shadow: 0 12px 32px rgba(2,32,85,.055); display: flex; flex-direction: column; align-items: flex-start; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+        .who-we-serve-card:hover { transform: translateY(-4px); border-color: #9fc6ec; box-shadow: 0 18px 38px rgba(2,32,85,.10); }
+        .who-we-serve-icon { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 19px; border: 1px solid #c4ddf5; border-radius: 17px; background: linear-gradient(145deg, #e2f0ff, #d8ebff); color: #0b4f91; }
+        .who-we-serve-icon svg { width: 30px; height: 30px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .who-we-serve-card h3 { margin: 0 0 10px; color: #022055; font-size: 19px; line-height: 1.25; }
+        .who-we-serve-card p { margin: 0; color: #536981; font-size: 14px; line-height: 1.7; }
+        @media (max-width: 1050px) { .who-we-serve-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 700px) { .who-we-serve-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 27px; } .who-we-serve-card { min-height: 0; padding: 23px; } .who-we-serve-intro { font-size: 15px; } }
+        @media (prefers-reduced-motion: reduce) { .who-we-serve-card { transition: none; } }
+      `}</style>
     </main>
   );
 }
