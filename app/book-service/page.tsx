@@ -6,7 +6,7 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<{cat
  const requested=Array.isArray(params.category)?params.category[0]:params.category;
  const allowed=new Set(['Career Development','Career Services']);
  const category=requested&&allowed.has(requested)?requested:null;
- const title=category==='Career Services'?'Book Career Services | CareerDev Global':category==='Career Development'?'Book Career Development Services | CareerDev Global':'Book Career Development Services | CareerDev Global';
+ const title=category==='Career Services'?'Book Career Services | CareerDev Global':category==='Career Development'?'Book Career Development Services | CareerDev Global':'Browse Career Development Services | CareerDev Global';
  return {title,description:category?`Browse ${category.toLowerCase()} offerings from CareerDev Global coaches and choose support that fits your goals.`:'Browse professional career development services from CareerDev Global coaches and choose support that fits your goals.',alternates:{canonical:'/book-service'}};
 }
 
