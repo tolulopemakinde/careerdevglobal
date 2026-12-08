@@ -7,7 +7,8 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<{cat
  const allowed=new Set(['Career Development','Career Services']);
  const category=requested&&allowed.has(requested)?requested:null;
  const title=category==='Career Services'?'Book Career Services | CareerDev Global':category==='Career Development'?'Book Career Development Services | CareerDev Global':'Browse Career Development Services | CareerDev Global';
- return {title,description:category?`Browse ${category.toLowerCase()} offerings from CareerDev Global coaches and choose support that fits your goals.`:'Browse professional career development services from CareerDev Global coaches and choose support that fits your goals.',alternates:{canonical:'/book-service'}};
+ const canonical=category?'/book-service?category='+encodeURIComponent(category):'/book-service';
+ return {title,description:category?`Browse ${category.toLowerCase()} offerings from CareerDev Global coaches and choose support that fits your goals.`:'Browse professional career development services from CareerDev Global coaches and choose support that fits your goals.',alternates:{canonical}};
 }
 
 type Service={offering_id:string;service_id:string;coach_id:string;coach_name:string;coach_avatar_url:string|null;service_name:string;category:string;title:string;description:string|null;price:number|null;currency:string|null;duration_minutes:number;delivery_mode:string;calendly_booking_url?:string|null};
