@@ -45,7 +45,7 @@ export const faqMetadata: Metadata = {
 };
 
 export const helpCenterMetadata: Metadata = {
-  title: "Help Center | CareerDev Global",
+  title: "Help Centre | CareerDev Global",
   description: "Find guidance for using CareerDev Global, accessing your account and navigating career development and coaching services.",
   alternates: { canonical: "/help-center" },
 };
