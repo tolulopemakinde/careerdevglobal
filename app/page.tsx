@@ -86,9 +86,25 @@ function GlobalOpportunityNetwork() {
   );
 }
 
+const homepageFaqs = [
+  { question: "What is CareerDev Global?", answer: "CareerDev Global is a career development and talent mobility company combining human expertise, professional coaching and AI-enabled career intelligence to help people and organisations make informed career and talent decisions." },
+  { question: "Who can use CareerDev Global services?", answer: "Our services support professionals, students, graduates, career changers, executives, coaches, employers, universities and development organisations. Service availability and eligibility may vary by offering." },
+  { question: "What is the Career Intelligence Platform?", answer: "The Career Intelligence Platform helps organise career goals, interests, skills and experience into clearer career direction, skills-gap insights and practical development actions. AI supports the process; people remain responsible for their decisions." },
+  { question: "Does CareerDev Global guarantee a job or promotion?", answer: "No. Employment, admission, promotion and other career outcomes depend on factors beyond our control. We provide guidance, coaching, tools and development support, not guaranteed outcomes." },
+  { question: "How can I find a career coach?", answer: "Explore coach matching to review available coaches and their areas of expertise, then select a professional whose experience and approach fit your goals. Human choice remains central to the process." },
+];
+
+const homepageFaqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://www.careerdevglobal.com/#homepage-faq",
+  mainEntity: homepageFaqs.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } }))
+};
+
 export default function Home() {
   return (
     <main className="homepage-motion">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homepageFaqSchema) }} />
       <section className="hero" id="top">
         <GlobalOpportunityNetwork />
         <div className="container hero-grid">
@@ -144,6 +160,16 @@ export default function Home() {
       <section className="section" id="about">
         <div className="container about-grid"><div className="motion-reveal"><p className="eyebrow">OUR APPROACH</p><h2>People first. Intelligence powered.</h2></div><div className="motion-reveal"><p>CareerDev Global combines experienced career and leadership professionals with an AI-enabled infrastructure designed to organise insight, research opportunities and support better decisions.</p><p className="small-note">AI assists with analysis, research and drafting. Human professionals remain responsible for high-impact recommendations and client-facing decisions.</p></div></div>
       </section>
+      <section className="section homepage-faq" id="homepage-faq">
+        <div className="container">
+          <p className="eyebrow">HELPFUL ANSWERS</p>
+          <p className="homepage-section-intro">Learn how our career intelligence, coaching and talent development services work.</p>
+          <div className="homepage-faq-list">{homepageFaqs.map(({ question, answer }) => (
+            <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+          ))}</div>
+          <p className="homepage-faq-more">Visit our full <a href="/faq"><strong>FAQ</strong></a> and <a href="/help-center"><strong>Help Centre</strong></a> <strong>→</strong></p>
+        </div>
+      </section>
       <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
       <style>{`
         /* Keep the two audience/service section statements aligned on one line above mobile. */
@@ -153,6 +179,10 @@ export default function Home() {
           #services > .container > h2,
           #who-we-serve-title { font-size: clamp(21px, 5.6vw, 28px); white-space: normal; }
         }
+        .homepage-faq-list { max-width: 900px; margin-top: 26px; border-top: 1px solid #d6e5f3; }
+        .homepage-faq-list details { padding: 18px 4px; border-bottom: 1px solid #d6e5f3; }
+        .homepage-faq-list summary { color: #022055; font-size: 17px; font-weight: 800; cursor: pointer; }
+        .homepage-faq-list details p { max-width: 820px; margin: 12px 0 0; color: #536981; line-height: 1.7; }
         .who-we-serve { background: linear-gradient(135deg, #f3f9ff 0%, #e7f3ff 48%, #f5fbff 100%); }
         .who-we-serve-heading { max-width: 760px; }
         .who-we-serve-heading h2 { color: #022055; }
