@@ -163,12 +163,11 @@ export default function Home() {
       <section className="section homepage-faq" id="homepage-faq">
         <div className="container">
           <p className="eyebrow">HELPFUL ANSWERS</p>
-          <h2>Career Development &amp; Coaching FAQs</h2>
           <p className="homepage-section-intro">Learn how our career intelligence, coaching and talent development services work.</p>
           <div className="homepage-faq-list">{homepageFaqs.map(({ question, answer }) => (
             <details key={question}><summary>{question}</summary><p>{answer}</p></details>
           ))}</div>
-          <p className="homepage-faq-more"><a href="/faq">Visit our full FAQ and Help Centre →</a></p>
+          <p className="homepage-faq-more"><a href="/faq"><strong>FAQ</strong></a> <span aria-hidden="true">·</span> <a href="/help-center"><strong>Help Centre</strong></a></p>
         </div>
       </section>
       <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
