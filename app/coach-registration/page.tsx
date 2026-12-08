@@ -94,7 +94,7 @@ export default function CoachRegistration() {
     } catch (err) { setError(err instanceof Error ? err.message : "We could not submit your application."); }
   };
 
-  if (checking) return <main className="registration-page"><div className="registration-card"><p>Checking your account…</p></div></main>;
+  if (checking) return <main className="registration-page"><div className="registration-card"><h1>Coach Registration</h1><p>Checking your account…</p></div></main>;
 
   return <main className="registration-page">
     <header><a href="/coach-matching">← Coach matching</a><span>CareerDev Global</span></header>

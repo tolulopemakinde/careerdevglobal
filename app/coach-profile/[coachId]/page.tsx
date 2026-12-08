@@ -262,7 +262,7 @@ export default function CoachProfilePage() {
     }
   }
 
-  if (loading) return <main className="profile-page"><div className="profile-shell"><p>Loading coach profile…</p></div></main>;
+  if (loading) return <main className="profile-page"><div className="profile-shell"><h1>Career Coach Profile</h1><p>Loading coach profile…</p></div></main>;
   if (!profile) return <main className="profile-page"><div className="profile-shell empty-profile"><h1>Coach profile unavailable</h1><p>This profile is not currently active in the CareerDev marketplace.</p><a href="/coach-matching">← Return to coach matching</a></div></main>;
 
   const initials = profile.display_name.split(/\s+/).map((x: string) => x[0]).slice(0, 2).join('').toUpperCase();
