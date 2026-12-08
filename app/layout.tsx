@@ -58,7 +58,7 @@ const organizationSchema = {
       url: SITE_URL,
       name: "CareerDev Global",
       description: "Career development, leadership development, and global talent mobility powered by human expertise and AI-enabled career intelligence.",
-      publisher: { "@id": `${SITE_URL}/#organization` }
+      publisher: { "@id": `${SITE_URL}/#organization` },\n      inLanguage: "en"
     }
   ]
 };
