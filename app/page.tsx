@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ProfessionalStandardsCarousel from "./professional-standards-carousel";
 
-export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "https://www.careerdevglobal.com" } };
+export const metadata: Metadata = { title: "Career Development & Global Talent Mobility | CareerDev Global", description: "Develop your career, leadership and global opportunities with expert coaching and AI-enabled career intelligence from CareerDev Global.", alternates: { canonical: "/" }, openGraph: { url: "https://www.careerdevglobal.com", title: "Career Development & Global Talent Mobility | CareerDev Global" }, twitter: { title: "Career Development & Global Talent Mobility | CareerDev Global" } };
 
 const services = [
   ["Career Intelligence", "Discover your strengths, career direction, skills gaps and next opportunities.", "🧭"],
