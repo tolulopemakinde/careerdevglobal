@@ -203,9 +203,9 @@ export default function CareerResearchWorkspace() {
     { label: "Development focus", value: profile?.development_gaps_summary || "" },
   ].filter(item => item.value.trim());
 
-  if (loading) return <main id="career-research-workspace" className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h1>Career Research</h1><p role="status">Loading your Career Research workspace…</p></div></section></main>;
-  if (!role) return <main className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h1>Career Research</h1><p role="status">{message || "Sign in to continue."}</p><a className="ci-primary" href="/account">Sign in →</a></div></section></main>;
-  if (!allowed) return <main className="ci-page cr-page"><nav className="ci-subnav"><div className="ci-container ci-subnav-inner"><a href="/career-intelligence">← Career Intelligence</a><a href="/agents">All AI Agents</a></div></nav><section className="ci-section"><div className="ci-container"><h1>Career Research access</h1><p>{message || "Career Research requires an active plan that includes this AI Agent. Staff and Admin can use it for testing."}</p><a className="ci-primary" href="/pricing">Review available plans →</a></div></section></main>;
+  if (loading) return <main id="career-research-workspace" className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h2>Career Research</h2><p role="status">Loading your Career Research workspace…</p></div></section></main>;
+  if (!role) return <main className="ci-page cr-page"><section className="ci-section"><div className="ci-container"><h2>Career Research</h2><p role="status">{message || "Sign in to continue."}</p><a className="ci-primary" href="/account">Sign in →</a></div></section></main>;
+  if (!allowed) return <main className="ci-page cr-page"><nav className="ci-subnav"><div className="ci-container ci-subnav-inner"><a href="/career-intelligence">← Career Intelligence</a><a href="/agents">All AI Agents</a></div></nav><section className="ci-section"><div className="ci-container"><h2>Career Research access</h2><p>{message || "Career Research requires an active plan that includes this AI Agent. Staff and Admin can use it for testing."}</p><a className="ci-primary" href="/pricing">Review available plans →</a></div></section></main>;
 
   return (
     <main className="ci-page cr-page">
