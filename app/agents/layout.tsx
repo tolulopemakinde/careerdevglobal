@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "AI Career Development Agents | CareerDev Global",
-  description: "Explore CareerDev Global's specialized AI agents for career discovery, professional branding, research and opportunity development, all powered by a shared Career Intelligence Profile.",
+  description: "Explore CareerDev Global’s AI agents for career discovery, professional branding, research and global opportunities. Build your career with greater clarity.",
   alternates: { canonical: "/agents" },
 };
 
