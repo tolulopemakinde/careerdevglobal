@@ -167,7 +167,7 @@ export default function Home() {
           <div className="homepage-faq-list">{homepageFaqs.map(({ question, answer }) => (
             <details key={question}><summary>{question}</summary><p>{answer}</p></details>
           ))}</div>
-          <p className="homepage-faq-more">Visit our full <a href="/faq"><strong>FAQ</strong></a> and <a href="/help-center"><strong>Help Centre</strong></a> <strong>→</strong></p>
+          <p className="homepage-faq-more">Visit our full <a href="/faq"><strong>FAQ</strong></a> and <a href="/help-center"><strong>Help Center</strong></a> <strong>→</strong></p>
         </div>
       </section>
       <section className="cta-section" id="contact"><div className="container cta-inner"><div className="motion-reveal"><p className="eyebrow">START YOUR JOURNEY</p><h2>Ready to unlock your next opportunity?</h2></div><a className="button light motion-reveal" href="mailto:hello@careerdevglobal.com" data-analytics-event="generate_lead" data-analytics-param-lead_type="email_enquiry">Talk to CareerDev Global</a></div></section>
