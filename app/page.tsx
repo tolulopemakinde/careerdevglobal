@@ -87,18 +87,38 @@ function GlobalOpportunityNetwork() {
 }
 
 const homepageFaqs = [
-  { question: "What is CareerDev Global?", answer: "CareerDev Global is a career development and talent mobility company combining human expertise, professional coaching and AI-enabled career intelligence to help people and organisations make informed career and talent decisions." },
-  { question: "Who can use CareerDev Global services?", answer: "Our services support professionals, students, graduates, career changers, executives, coaches, employers, universities and development organisations. Service availability and eligibility may vary by offering." },
-  { question: "What is the Career Intelligence Platform?", answer: "The Career Intelligence Platform helps organise career goals, interests, skills and experience into clearer career direction, skills-gap insights and practical development actions. AI supports the process; people remain responsible for their decisions." },
-  { question: "Does CareerDev Global guarantee a job or promotion?", answer: "No. Employment, admission, promotion and other career outcomes depend on factors beyond our control. We provide guidance, coaching, tools and development support, not guaranteed outcomes." },
-  { question: "How can I find a career coach?", answer: "Explore coach matching to review available coaches and their areas of expertise, then select a professional whose experience and approach fit your goals. Human choice remains central to the process." },
+  {
+    question: "What is CareerDev Global?",
+    schemaAnswer: "CareerDev Global is a career development and global talent mobility company. We combine human expertise, professional coaching and AI-enabled career intelligence to help individuals make informed career decisions and help organisations develop talent. Our services include career intelligence, career development, leadership development, talent mobility, workforce development, and career education and research. Our approach is people-first: technology can organise information and support analysis, while people retain responsibility for important decisions.",
+    answer: <>CareerDev Global is a career development and global talent mobility company. We combine human expertise, professional coaching and AI-enabled career intelligence to help individuals make informed career decisions and help organisations develop talent. Our work spans career intelligence, career development, leadership development, talent mobility, workforce development, and career education and research. Explore <a href="#services"><strong>what we do</strong></a> and <a href="#who-we-serve"><strong>who we serve</strong></a> to see how these areas connect to different career and organisational needs.</>
+  },
+  {
+    question: "Who can use CareerDev Global services?",
+    schemaAnswer: "CareerDev Global supports professionals at different career stages, including students, graduates, people changing careers, experienced professionals and executives. Coaches and career professionals can explore opportunities to showcase their expertise and connect with clients. Employers, universities, institutions and development organisations can explore workforce, talent and employability support. The right service, access route and eligibility depend on the offering.",
+    answer: <>Our services are designed for people and organisations at different stages and with different goals. Students and graduates can explore career pathways and build employability skills; professionals and executives can strengthen their positioning, plan transitions and develop leadership capabilities. Coaches and career professionals can explore ways to present their expertise and connect with clients, while employers, universities and development organisations can explore talent and workforce support. See <a href="#who-we-serve"><strong>the audiences we support</strong></a> and <a href="#services"><strong>our services</strong></a>. Availability and eligibility depend on the specific offering.</>
+  },
+  {
+    question: "What is the Career Intelligence Platform and how does it work?",
+    schemaAnswer: "The Career Intelligence Platform provides a guided way to bring career goals, experience, skills and supporting evidence together. Depending on the task, it can help structure a career profile, clarify development needs, identify skills gaps, support career research and turn insights into practical next steps. AI may assist with analysis, research and drafting, while human professionals provide context and oversight where appropriate. Users should review important information and remain responsible for their career decisions.",
+    answer: <>The Career Intelligence Platform provides a guided way to bring your career goals, experience, skills and supporting evidence together. Depending on the task, it can help structure a career profile, clarify development needs, identify skills gaps, support research into roles or opportunities, and turn insights into practical next steps. AI may assist with analysis, research and drafting; human professionals provide context and oversight where appropriate. Start with the <a href="/career-intelligence"><strong>Career Intelligence Platform</strong></a> or explore <a href="/career-research"><strong>Career Research</strong></a>. Review important information carefully and use it to support—not replace—your own judgement.</>
+  },
+  {
+    question: "Does CareerDev Global guarantee a job, promotion or other career outcome?",
+    schemaAnswer: "No. CareerDev Global does not guarantee employment, admission, promotion, salary increases, international placement or any other specific career outcome. These outcomes depend on factors such as qualifications, experience, market conditions, employer or institution decisions, location and individual circumstances. We provide guidance, coaching, tools, research and development support to help users make better-informed decisions and prepare effectively. Users should verify important opportunities and requirements with the relevant employer, institution or authority.",
+    answer: <>No. CareerDev Global does not guarantee employment, admission, promotion, salary increases, international placement or any other specific career outcome. Results depend on factors such as your qualifications and experience, market conditions, employer or institution decisions, location and individual circumstances. We provide guidance, coaching, tools, research and development support to help you make better-informed decisions and prepare effectively—not a promise of a particular result. Always verify important opportunities and requirements with the relevant employer, institution or authority. For more detail, read our <a href="/faq"><strong>frequently asked questions</strong></a>.</>
+  },
+  {
+    question: "How can I find and book a career coach?",
+    schemaAnswer: "You can explore the CareerDev Global coach-matching experience to review available coaches and compare relevant areas such as specialisations, experience, languages and coaching formats. Matching recommendations can help identify potentially suitable professionals, but you remain in control of the final choice. Review a coach's profile and service details, then follow the available booking process. Booking availability and confirmation depend on the coach and the service selected.",
+    answer: <>Visit <a href="/coach-matching"><strong>Find a Coach</strong></a> to explore available professionals and review relevant profile information, including specialisations, experience, languages and coaching formats where provided. Matching recommendations can help you identify coaches whose expertise may fit your goals, but you remain in control of the final choice. Once you have selected a suitable professional, review the service details and use <a href="/book-coaching"><strong>Book Coaching</strong></a> to submit a booking request. Availability and confirmation depend on the coach and the service selected.</>
+  },
 ];
 
 const homepageFaqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "@id": "https://www.careerdevglobal.com/#homepage-faq",
-  mainEntity: homepageFaqs.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } }))
+  mainEntity: homepageFaqs.map(({ question, schemaAnswer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: schemaAnswer } }))
 };
 
 export default function Home() {
@@ -165,7 +185,7 @@ export default function Home() {
           <p className="eyebrow">HELPFUL ANSWERS</p>
           <p className="homepage-section-intro">Learn how our career intelligence, coaching and talent development services work.</p>
           <div className="homepage-faq-list">{homepageFaqs.map(({ question, answer }) => (
-            <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+            <details key={question}><summary>{question}</summary><div className="homepage-faq-answer">{answer}</div></details>
           ))}</div>
           <p className="homepage-faq-more">Visit our full <a href="/faq"><strong>FAQ</strong></a> and <a href="/help-center"><strong>Help Center</strong></a> <strong>→</strong></p>
         </div>
@@ -182,7 +202,9 @@ export default function Home() {
         .homepage-faq-list { max-width: 900px; margin-top: 26px; border-top: 1px solid #d6e5f3; }
         .homepage-faq-list details { padding: 18px 4px; border-bottom: 1px solid #d6e5f3; }
         .homepage-faq-list summary { color: #022055; font-size: 17px; font-weight: 800; cursor: pointer; }
-        .homepage-faq-list details p { max-width: 820px; margin: 12px 0 0; color: #536981; line-height: 1.7; }
+        .homepage-faq-list .homepage-faq-answer { max-width: 820px; margin: 12px 0 0; color: #536981; line-height: 1.75; }
+        .homepage-faq-list .homepage-faq-answer p { margin: 0; }
+        .homepage-faq-list .homepage-faq-answer a { color: #0b4f91; text-decoration: underline; text-underline-offset: 3px; }
         .who-we-serve { background: linear-gradient(135deg, #f3f9ff 0%, #e7f3ff 48%, #f5fbff 100%); }
         .who-we-serve-heading { max-width: 760px; }
         .who-we-serve-heading h2 { color: #022055; }
