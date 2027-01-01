@@ -45,6 +45,10 @@ export default function CoachRegistration() {
     ]).then(async ([authResult, categoriesResult, specializationsResult]) => {
       const currentUserId = authResult.data.user?.id ?? null;
       setUserId(currentUserId);
+      try {
+        const savedDraft = window.localStorage.getItem("careerdev_coach_application_draft");
+        if (savedDraft) setForm(current => ({ ...current, ...JSON.parse(savedDraft) }));
+      } catch { /* Ignore an unavailable or invalid local draft. */ }
       if (currentUserId) {
         const { data: existingApplication } = await supabase.from("coach_marketplace_applications").select("application_status").eq("applicant_user_id", currentUserId).order("created_at", { ascending: false }).limit(1).maybeSingle();
         setExistingApplicationStatus(existingApplication?.application_status ?? null);
