@@ -186,9 +186,9 @@ export default function RoleAuth({ mode, accountType }: Props) {
 
         if (roleError) {
           setError('Signed in, but CareerDev Global could not verify your account permissions. ' + roleError.message);
-        } else if (accountType === 'coach' && requestedAccountType === 'coach' && role !== 'coach') {
+        } else if (accountType === 'coach' && role !== 'coach' && role !== 'admin' && role !== 'staff') {
           await dispatchBrevoRegistrationEvent(supabase);
-          window.location.href = '/coach-account';
+          window.location.href = '/coach-registration';
           return;
         } else if (accountType === 'coach' && role === 'coach' && status !== 'active') {
           window.location.href = '/coach-account';
